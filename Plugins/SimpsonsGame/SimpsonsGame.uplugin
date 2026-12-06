@@ -1,0 +1,30 @@
+{
+  "FileVersion": 3,
+  "Version": 5,
+  "VersionName": "0.5.0",
+  "FriendlyName": "The Simpsons UE5",
+  "Description": "Springfield home towns, a shared animated planet, outposts, a tabbed adventure map, nine side adventures, ranked races, live town invasions and editor setup.",
+  "Category": "Gameplay",
+  "CanContainContent": false,
+  "SupportedTargetPlatforms": [
+    "Win64"
+  ],
+  "Modules": [
+    {
+      "Name": "SimpsonsGame",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "SimpsonsEditor",
+      "Type": "Editor",
+      "LoadingPhase": "PostEngineInit"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ]
+}

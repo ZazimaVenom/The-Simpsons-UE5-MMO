@@ -1,0 +1,72 @@
+Verified 16 music cues, 230 sound effects, 1379.10 seconds of stereo PCM.
+Verified 106 PNGs (95 distinct pixel hashes), 29 RPC pairs, module layout, startup defaults and cook directory.
+This offline check does not compile or launch Unreal Engine.
+PASS menu Connect without loose map files: host, join, new and existing accounts, configured endpoint, validation and duplicate-click guards.
+PASS original slots, GUID group, collision refusal, check flow, reload, rotation, cleanup, forced save failure, client denial
+1000 runners, 7200000 updates at simulated 20 Hz, 0.434 s CPU-test wall time.
+             Windy World   112 starts   2558 completions
+                 Bartman   111 starts   2521 completions
+        Bartzilla - City   111 starts   2455 completions
+       Bartzilla - Tower   111 starts   2457 completions
+      Bart's Bloodstream   111 starts   2523 completions
+      Temple of Maggie I   111 starts   2510 completions
+     Temple of Maggie II   111 starts   2543 completions
+      Itchy & Scratchy I   111 starts   2563 completions
+     Itchy & Scratchy II   111 starts   2585 completions
+Zone scheduling over 600 seconds at 30 Hz. 1000 / 1000 finished every level, 24..31 finishes per bot.
+             Windy World   108..113 bots
+                 Bartman   110..113 bots
+        Bartzilla - City   96..113 bots
+       Bartzilla - Tower   96..113 bots
+      Bart's Bloodstream   96..113 bots
+      Temple of Maggie I   109..113 bots
+     Temple of Maggie II   107..113 bots
+      Itchy & Scratchy I   110..113 bots
+     Itchy & Scratchy II   111..113 bots
+PASS - standalone gameplay model. The scheduler is mirrored. UE, rendering, transport and disk I/O were not run.
+PASS 5000 snapshots, truncation, corruption safety, signed integer boundaries; max observed 471 bytes.
+PASS 1,000 towns over 1,800 simulated seconds. 10034 raids, 7446 attacker wins, 2588 defensive holds. 995 reached house level 3, all 1,000 after recovery. All invaded. RP balanced.
+PASS building, adjacency, training, timed production, save schema, 50,000 adversarial requests and shield checks.
+PASS 12000 town snapshot round trips, 69.8 bytes mean, 69..71 bytes observed. Malformed inputs, truncation, field limits and mutation checks passed.
+1,000 live invasions passed (523 wins, 477 holds, 326 house, 197 half, 7.5-49.6s).
+PASS 89.96% and 90% capture boundary, destroyed headquarters and cross-mode rejection.
+PASS 19892 raid snapshots, 80.1 bytes mean, 44..187 bytes observed, 257 worst case. Victory 69, defeat 43, timeout 16, retreat 32. Malformed and truncated frames rejected.
+PASS 1000000 stable town and post pairs, two-way reach for every map prefix, 4285049 open hexes.
+PASS 10,512 active slots, six landmark themes, all three tiers, yields, storage and deterministic garrisons.
+PASS 90% captures in 512 six-recruit starter and 512 veteran battles, longest 38.4 seconds.
+PASS: password vector, login, rejection, 32 proof mutations, replay, registration envelope and wipe.
+Town footprints passed: 9 atlas crops, 243 neighbour pairs, all zoom steps and 2,304 hit cells.
+PASS all 25 plot centres and offsets on empty and occupied maps at three zoom levels.
+PASS 20 distinct deployment pads, spectator restrictions, zoom anchoring and 25 raid plot centres.
+PASS 1099 unique directory targets, paged browsing, truce, private scout fields and vanished target.
+PASS opening and closing a town pauses only its owner's adventure.
+PASS hub matchmaking, race visibility and restoration of paused and unstarted adventures.
+PASS server logic with in-memory adapters. 100 scripted seats, 1000 bots, 120 s simulated.
+All three matchup types exercised, 53 decisive matches, RP balanced.
+144000 player snapshots decoded, mean 181.0 bytes, peak 206 bytes excluding all UE and network overhead.
+PASS invalid commands, self-raid, disabled raids, stale layout and wrong target.
+PASS live player and bot defences, real crew victories and defeats, +/-17 RP, repeated commands and pair limits.
+PASS protection at 74/75, 149/150 and 299/300 seconds, rematch and stale battle ID.
+PASS racing seats and invading seats protected from competing activities. Raid RP survives race restoration.
+PASS 8 live bot attacks on humans and 145 on bots, peak 12 simultaneous battles. Grace and disabled settings respected.
+PASS directory RPCs for 1,099 unique rivals on 184 pages, throttling, page bounds and a shrinking roster.
+PASS attacker, defender and double disconnects, held seat, single settlement, saved ratings and clean rejoin.
+PASS defender watch and resume, order validation, gated waves, rally, late snapshots and retreat.
+PASS 30 Hz world clock, host duration setting, crew hotkeys, modal input and no-deployment deadline.
+PASS town authority methods in memory. UE replication, sockets and disk I/O were not run.
+PASS town-first sign-in, existing progress, map key, ladder and denied travel without runner drift.
+PASS five filters, all destinations, disabled launches, sign-out modal and ten-second return to town.
+PASS Q/E tab wrap, left/right pin wrap, Enter launches and locked/replay-disabled selections.
+PASS launch and exact resume after map, rival visit or town. Other runners remain active.
+PASS Windy World door unlock and live per-level population without resetting map selection.
+PASS host replay policy, all nine destinations, retry, timed and manual return settings.
+PASS ranked matchmaking from town, return context, opponent exclusion, RP and seat cleanup.
+PASS disconnect during a live race settles once, persists both ratings and releases the other player.
+PASS production navigation methods with synchronous test adapters. UE rendering, transport and disk I/O excluded.
+PASS production planet coordinate parser, signed input and rejected malformed jumps.
+PASS stable registry through expansion from 1,000 to 10,000 bots plus three accounts. Camera region peak 93 markers on the 1,003-town sweep.
+PASS human and bot scouting, stale seat rejection, live town invasion, defence, balanced RP and planet return.
+PASS starter captures, contested lock, shield, income, offline pause, reconnection, ownership transfer, claim cap and release.
+PASS distant scouting, range enforcement, abandoned capture settlement and reconnect.
+PASS bots respect human grace and host settings, then win a live garrison battle without locking the owner's town.
+PASS 1,000 bots, 240 real capture attempts, 51 simultaneous, 225 owned sites held by 225 bots. No RP from outposts.

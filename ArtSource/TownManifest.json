@@ -1,0 +1,111 @@
+{
+  "source": "Newly generated town artwork for this game, separate from the SNES cartridge art.",
+  "assets": {
+    "TownBuildings": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pixel_sha256": "9deb11249313a01c2839195d17e56bdf564b156040059feb0d38d3af25b977ba",
+      "sha256": "a30113bc56ff6527c14facfce7e7d7b0e6db093cde2492dbb2cf7598598f3079"
+    },
+    "TownSky": {
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "pixel_sha256": "39ea5d04a403dea59017150c3987f5e6c856bc86e3d1f6b8b253a28cf032474c",
+      "sha256": "d718db306c92c36619f2c39410cf1f8c6eb50f85bc1969e9e08268002fb8e010"
+    }
+  },
+  "regions": [
+    {
+      "kind": 1,
+      "name": "Simpsons house",
+      "xyxy": [
+        7,
+        55,
+        399,
+        411
+      ]
+    },
+    {
+      "kind": 2,
+      "name": "Kwik-E-Mart",
+      "xyxy": [
+        412,
+        82,
+        812,
+        401
+      ]
+    },
+    {
+      "kind": 3,
+      "name": "Springfield Elementary",
+      "xyxy": [
+        833,
+        49,
+        1246,
+        409
+      ]
+    },
+    {
+      "kind": 4,
+      "name": "Lard Lad Donuts",
+      "xyxy": [
+        13,
+        436,
+        391,
+        831
+      ]
+    },
+    {
+      "kind": 5,
+      "name": "Treehouse",
+      "xyxy": [
+        424,
+        435,
+        793,
+        832
+      ]
+    },
+    {
+      "kind": 6,
+      "name": "Android’s Dungeon",
+      "xyxy": [
+        824,
+        482,
+        1246,
+        835
+      ]
+    },
+    {
+      "kind": 7,
+      "name": "Springfield Power Plant",
+      "xyxy": [
+        9,
+        877,
+        397,
+        1228
+      ]
+    },
+    {
+      "kind": 8,
+      "name": "Barney’s Bowlarama",
+      "xyxy": [
+        404,
+        861,
+        823,
+        1233
+      ]
+    },
+    {
+      "kind": 9,
+      "name": "Springfield Police Station",
+      "xyxy": [
+        836,
+        872,
+        1248,
+        1242
+      ]
+    }
+  ]
+}

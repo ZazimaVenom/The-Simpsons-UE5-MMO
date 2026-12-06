@@ -1,0 +1,1979 @@
+{
+  "cartridge_sha256": "f0d98e9061d0f6a193bb856de8a592f336dada97c41966e8d03119ba97465413",
+  "sample_rate": 32000,
+  "channels": 2,
+  "format": "signed 16-bit PCM",
+  "files": [
+    {
+      "file": "Music_B00_00.wav",
+      "rom_bank": "0x070CC0",
+      "command": 6,
+      "slot": 0,
+      "frames": 6286080,
+      "sha256": "5e5270fcc811963ce96136b70838c354f1a8afc8842466a6927dd2813db41877"
+    },
+    {
+      "file": "Music_B00_01.wav",
+      "rom_bank": "0x070CC0",
+      "command": 6,
+      "slot": 1,
+      "frames": 2139520,
+      "sha256": "aed4fd769b2a9dbefc669cbfc1304ed8a407296630cef22234e4799c4e3c31c4"
+    },
+    {
+      "file": "Sfx_B00_00.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 0,
+      "frames": 2710,
+      "sha256": "27dfca79161bdf82e1adda508708c895eb2e43b99baae0a8fc10e7925811c239"
+    },
+    {
+      "file": "Sfx_B00_01.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 1,
+      "frames": 4797,
+      "sha256": "c06974cb207f9e37989512a75eefbb26cb522e5203fac4ee8688576bf60fcebd"
+    },
+    {
+      "file": "Sfx_B00_02.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 2,
+      "frames": 43206,
+      "sha256": "56e82d85154278eb9894627fee9a43dba0fd6a66ed0b9feecf209c54b47f76d1"
+    },
+    {
+      "file": "Sfx_B00_03.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 3,
+      "frames": 33981,
+      "sha256": "b0bb5990c2828545ac4dff84c9a38358f076d0adf6fce1a6891c0920c973bbbe"
+    },
+    {
+      "file": "Sfx_B00_04.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 4,
+      "frames": 45018,
+      "sha256": "8bbc53e344103d2829a662294e062e01a8432245ca275ee233cfbe600593c97c"
+    },
+    {
+      "file": "Sfx_B00_05.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 5,
+      "frames": 55246,
+      "sha256": "23cf4a093941cafb2c9f7216c7c56aca5f5e886cd8222af1a7ecf01fe5280493"
+    },
+    {
+      "file": "Sfx_B00_06.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 6,
+      "frames": 31049,
+      "sha256": "0c65ba40d940f9b71ba6e9c4bc27a2115bff82b8c0cc0efd97dfc7d811f1010e"
+    },
+    {
+      "file": "Sfx_B00_07.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 7,
+      "frames": 26586,
+      "sha256": "871d70e647a02c35cf1a9b9ae41bbe8237ac05f08720c7f3cff6781c9db5af41"
+    },
+    {
+      "file": "Sfx_B00_08.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 8,
+      "frames": 34890,
+      "sha256": "18b68a36321caf6d28bb860adaf2cbf7a83b5acc6ff8011ce644de30d4e71c4b"
+    },
+    {
+      "file": "Sfx_B00_09.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 9,
+      "frames": 40803,
+      "sha256": "e415acf37d44bc6fca28bc026a343ab924381c92b1aacc2aa81b3640e7b18d4c"
+    },
+    {
+      "file": "Sfx_B00_10.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 10,
+      "frames": 189001,
+      "sha256": "b1884755555715e803be0b027eeaef9738995e964e9d0579ce4b197cd53341c2"
+    },
+    {
+      "file": "Sfx_B00_11.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 11,
+      "frames": 35591,
+      "sha256": "864aec557915bcf035e5cf0f549369db173e04a7561c429ee5aae6b5ede66488"
+    },
+    {
+      "file": "Sfx_B00_12.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 12,
+      "frames": 14387,
+      "sha256": "833bfae6ea188502e3e6bbe07dde3bb91dbad432f495b6f204a6ed27738d2208"
+    },
+    {
+      "file": "Sfx_B00_13.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 13,
+      "frames": 17328,
+      "sha256": "0428ab27908d8ff10c1222db2e0fdfcc16d75391dde365a621ca526b46ba9744"
+    },
+    {
+      "file": "Sfx_B00_14.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 14,
+      "frames": 24589,
+      "sha256": "10bec3256e501ac76fc8f86aa0c5ee615a57ca1125ac209890acc3fea0a1e3da"
+    },
+    {
+      "file": "Sfx_B00_15.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 15,
+      "frames": 47314,
+      "sha256": "e326e5c54a867baef08f9155c0d646b930455bc11c569fe9fa5ee2ba5a0307c6"
+    },
+    {
+      "file": "Sfx_B00_16.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 16,
+      "frames": 61272,
+      "sha256": "1cd6a5f9f192580729d2f6bc58654e2fa07c24538d7266828fa6993f3acb812d"
+    },
+    {
+      "file": "Sfx_B00_17.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 17,
+      "frames": 8579,
+      "sha256": "68dc74e99ef1e5e84f3a2fd83aab16791fabb33e76a6cae8cf6921941f941a70"
+    },
+    {
+      "file": "Sfx_B00_18.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 18,
+      "frames": 61442,
+      "sha256": "62524715c4537b8e255e9fe287cc73d331f2a10d9c71f4023b1120ccc0c6cd9f"
+    },
+    {
+      "file": "Sfx_B00_19.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 19,
+      "frames": 17125,
+      "sha256": "a8f23b00e9184f50f96b15a5b50cd0d852ae15aacf83843f8308b7af5507dd1e"
+    },
+    {
+      "file": "Sfx_B00_20.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 20,
+      "frames": 35637,
+      "sha256": "9409ba60bdc764a52e2f9b7e25ae8f1580ca3ffc442b84dcf1d3894aa52a38f1"
+    },
+    {
+      "file": "Sfx_B00_21.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 21,
+      "frames": 143595,
+      "sha256": "8d10067f3b0895845e56990f260a91b0032b895a6bdcd783d5a9e7bdd40f4406"
+    },
+    {
+      "file": "Sfx_B00_22.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 22,
+      "frames": 6091,
+      "sha256": "57f152d699b20d7215abf939b858bb1f5bdf849dd46f85f55fffb15671ec7911"
+    },
+    {
+      "file": "Sfx_B00_23.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 23,
+      "frames": 13744,
+      "sha256": "ea44fb72bf07122f0e97fb1e6dcf87e1d652b3b99a80f34d68a405295b4a3a7c"
+    },
+    {
+      "file": "Sfx_B00_24.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 24,
+      "frames": 13732,
+      "sha256": "a4e1d30dc4c3ab0f9bdd2cddccb213e71c93523820344c98fc2b6224f573738f"
+    },
+    {
+      "file": "Sfx_B00_25.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 25,
+      "frames": 13732,
+      "sha256": "222f4565a2eacc1c1553260c9a6d6f5878897cca9aec00639bc866388b30c76b"
+    },
+    {
+      "file": "Sfx_B00_26.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 26,
+      "frames": 13732,
+      "sha256": "f6399129cd93e95b19f9b8b3155602a9ffa4d6f031d33e12930cfc62fc5bac95"
+    },
+    {
+      "file": "Sfx_B00_27.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 27,
+      "frames": 42539,
+      "sha256": "0d38314e768b271f0c178c8895fede83c6c092c0640da5d387abfdf23841046f"
+    },
+    {
+      "file": "Sfx_B00_28.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 28,
+      "frames": 12086,
+      "sha256": "777196e168eeb3ea2591641873a4cccd7925485fafea662918a391c09db8fddf"
+    },
+    {
+      "file": "Sfx_B00_29.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 29,
+      "frames": 2930,
+      "sha256": "3df23bdeef1a5bb40948d8999fc6c34644b9ef3f9e53c78690b7ed2078b439c6"
+    },
+    {
+      "file": "Sfx_B00_30.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 30,
+      "frames": 8250,
+      "sha256": "e5e31db89e25230451e140ec1c390b7ce2327c831c6b830ac59a5228b6aa98be"
+    },
+    {
+      "file": "Sfx_B00_31.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 31,
+      "frames": 45472,
+      "sha256": "f3ca662e16bbe98b88ed4e2d120a193835b5d83bb98abe80cf2f42df01ed5584"
+    },
+    {
+      "file": "Sfx_B00_32.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 32,
+      "frames": 24155,
+      "sha256": "4c9adab6ae4bdcc3c08baab7c2028a779fcada4e97c5831c2efa75760361eb6f"
+    },
+    {
+      "file": "Sfx_B00_33.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 33,
+      "frames": 47648,
+      "sha256": "2719bae789dd12060696bad8307312ba4f5a6dead97aeb7d1281142be200c01e"
+    },
+    {
+      "file": "Sfx_B00_34.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 34,
+      "frames": 13951,
+      "sha256": "b99e4a106be8be3cf56256afb2287b5de02ced9afed975102ad378f7a04d1f17"
+    },
+    {
+      "file": "Sfx_B00_35.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 35,
+      "frames": 30959,
+      "sha256": "40dfc53e05069e726e9f8b4442791f85bdd0832717cea41fa8dc1b67c957144e"
+    },
+    {
+      "file": "Sfx_B00_36.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 36,
+      "frames": 16013,
+      "sha256": "9f5d666611f1fb9e03e87b89df1849386d24d34c1ec00fb38ccc6a7d20e363f3"
+    },
+    {
+      "file": "Sfx_B00_37.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 37,
+      "frames": 57502,
+      "sha256": "8cd8655b12211fe538cee421596d56297c8ca6fdf4e30261ed847d3d0c12d736"
+    },
+    {
+      "file": "Sfx_B00_38.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 38,
+      "frames": 36759,
+      "sha256": "56ce2c89382683c62344385081cb9ab762762bf7d00e14223ff4886b4687023a"
+    },
+    {
+      "file": "Sfx_B00_39.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 39,
+      "frames": 276417,
+      "sha256": "06ecdb7cd811fd47b51dfc8f9121dc4ec189142e6bdd1fe5f45d4888a9f1b54e"
+    },
+    {
+      "file": "Sfx_B00_40.wav",
+      "rom_bank": "0x070CC0",
+      "command": 4,
+      "slot": 40,
+      "frames": 57176,
+      "sha256": "87bf293ab540a90a304d1522f6e3e1cbafcbb5e4b8f47d698677b9f2cff18952"
+    },
+    {
+      "file": "Music_B01_00.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 0,
+      "frames": 1556480,
+      "sha256": "d3bfeafb43f07988e1002ffb8443d95bd033e793773c86ffb40fd36b0d26467f"
+    },
+    {
+      "file": "Music_B01_01.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 1,
+      "frames": 870400,
+      "sha256": "f494c7d3971367d1ea5faa8c8eb8fd6a637d3d2e0d4a76b50226c7515afb139c"
+    },
+    {
+      "file": "Music_B01_02.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 2,
+      "frames": 652800,
+      "sha256": "daede6d4cd0858935c85d02ac117445fd25a7eeb72d089ef3fb6a43d9acc0c79"
+    },
+    {
+      "file": "Music_B01_03.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 3,
+      "frames": 522240,
+      "sha256": "fa7401d4bc63822b27d3e55dc42de5af51b10c4008acdb939310effd27c03b31"
+    },
+    {
+      "file": "Music_B01_04.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 4,
+      "frames": 435200,
+      "sha256": "2240ef73269756374bbaa4591222b9c5e2bad8af5082d3924fbc9afce446593e"
+    },
+    {
+      "file": "Music_B01_05.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 5,
+      "frames": 348160,
+      "sha256": "50ae8d444694e9144bcf8bdc3284d33a450f7282d4f1bd3bad10a928b39bde55"
+    },
+    {
+      "file": "Music_B01_06.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 6,
+      "frames": 87040,
+      "sha256": "cb79915a86e13c7ff56bd070eea8ca86c8debb10c419e442277c3f7a2a0b53c3"
+    },
+    {
+      "file": "Music_B01_07.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 7,
+      "frames": 87040,
+      "sha256": "fef900b30a1ce6502f8a1fb6e411be195652d8be4448cbf029d5beca7791771e"
+    },
+    {
+      "file": "Music_B01_08.wav",
+      "rom_bank": "0x07AD19",
+      "command": 6,
+      "slot": 8,
+      "frames": 883200,
+      "sha256": "e8ea5d048ce51b4577fc0b31e0d3b430117dcac273c1697647dbe22f39d33332"
+    },
+    {
+      "file": "Sfx_B01_00.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 0,
+      "frames": 8536,
+      "sha256": "35baf23467755ec4bfbab6690ee96a045e4181b0e6684c6c94b0d722f6a023b6"
+    },
+    {
+      "file": "Sfx_B01_01.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 1,
+      "frames": 80879,
+      "sha256": "c5504f3fc997a929a3876d9c17365db2b50f1680e1b459f0f3c03fe72939f2c2"
+    },
+    {
+      "file": "Sfx_B01_02.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 2,
+      "frames": 80879,
+      "sha256": "1ce9794ca0124fcc27f1ca723f93a2b74ced8987b14cab100d5299c09d4a4d4b"
+    },
+    {
+      "file": "Sfx_B01_03.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 3,
+      "frames": 50240,
+      "sha256": "b77e8af8aa9d5cbc967785d90638187332c72522f43b4cd7fdaee19719fe2787"
+    },
+    {
+      "file": "Sfx_B01_04.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 4,
+      "frames": 50238,
+      "sha256": "73cb1352e19a41894dace4947a264821cb98f7f3a82150f8960edbc42d7962cd"
+    },
+    {
+      "file": "Sfx_B01_05.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 5,
+      "frames": 50232,
+      "sha256": "74fb77d86a290eaa3bc16851cbf1c7d3256ceac1ed5e43fa52d31f50a5fc1ea6"
+    },
+    {
+      "file": "Sfx_B01_06.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 6,
+      "frames": 50246,
+      "sha256": "7a3a39cf241ebbfd6d36bf3bab583238e2ab8ac33dca7c9d893192ba32b81db4"
+    },
+    {
+      "file": "Sfx_B01_07.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 7,
+      "frames": 52815,
+      "sha256": "5f7e4375831182dccdd8779bd7f2af09178b618a5827a99f51e156d8fcab28a1"
+    },
+    {
+      "file": "Sfx_B01_08.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 8,
+      "frames": 52817,
+      "sha256": "4ae676d95698118aa13ffabce66076abe68ce264cafea54f7abd3a925ad572d8"
+    },
+    {
+      "file": "Sfx_B01_09.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 9,
+      "frames": 68816,
+      "sha256": "4dcf393758f10683927e25195b47b65048647da09c3255ebf998e3b93d1f15fb"
+    },
+    {
+      "file": "Sfx_B01_10.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 10,
+      "frames": 74701,
+      "sha256": "4ab0ed4afdc0b22ed92efcdbbf89749ca0520c5ea97b2a49baacb8e0dff1b0a1"
+    },
+    {
+      "file": "Sfx_B01_11.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 11,
+      "frames": 69712,
+      "sha256": "11a229acef093cc09200b154a4b09b336c36b5cf70e42254f4919423ea5e9160"
+    },
+    {
+      "file": "Sfx_B01_12.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 12,
+      "frames": 74905,
+      "sha256": "247524994c2789323857299df6f177788164c4a86f7c80c318afcfe19e157027"
+    },
+    {
+      "file": "Sfx_B01_13.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 13,
+      "frames": 72209,
+      "sha256": "ab54a5e719a260f13e6443344435d5af99ffba14fb1a0cde44e7160d158cdf34"
+    },
+    {
+      "file": "Sfx_B01_14.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 14,
+      "frames": 79336,
+      "sha256": "22555c00427c33c974f44a5ad60f739303f22b13897856b2f12f4492fe6167d5"
+    },
+    {
+      "file": "Sfx_B01_15.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 15,
+      "frames": 58496,
+      "sha256": "87646380ca9baa8e3482e433f57b4fa86148d84c8080b4ef4a8d572199063da7"
+    },
+    {
+      "file": "Sfx_B01_16.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 16,
+      "frames": 58496,
+      "sha256": "157ca7b869924164d1990c47dca15be3baee6d7b745b79291cd0a7c90fbb9e3f"
+    },
+    {
+      "file": "Sfx_B01_17.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 17,
+      "frames": 102046,
+      "sha256": "7d6c04889e299b11765edb183ca6515de99a9b26dd473d477d1fa66362d63e89"
+    },
+    {
+      "file": "Sfx_B01_18.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 18,
+      "frames": 102045,
+      "sha256": "2249504f24a2f55ca986b3f598eb80bceb199171a74e829bad35ab3c0e11e097"
+    },
+    {
+      "file": "Sfx_B01_19.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 19,
+      "frames": 21940,
+      "sha256": "649e976791ca9ba4cecc3654ade29f041cb3080c59697e15430338b52ed9ddb2"
+    },
+    {
+      "file": "Sfx_B01_20.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 20,
+      "frames": 21335,
+      "sha256": "83f3cb0d860883c7c83bff09ac739594a5e67b56d6951440a3e4a33d92706e81"
+    },
+    {
+      "file": "Sfx_B01_21.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 21,
+      "frames": 22555,
+      "sha256": "da5f3da7883989048069533632999bf8134787b2fc2306703e387731a9d1708a"
+    },
+    {
+      "file": "Sfx_B01_22.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 22,
+      "frames": 21940,
+      "sha256": "047ec2778aae7619a2b0104ff04cac18d3ea3150405c9cec4ac5a5b39d33d465"
+    },
+    {
+      "file": "Sfx_B01_23.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 23,
+      "frames": 102710,
+      "sha256": "cee25d59e0378fa2d3210ae4e88310dfcc91a3256fcf55437386d89877707fb5"
+    },
+    {
+      "file": "Sfx_B01_24.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 24,
+      "frames": 72521,
+      "sha256": "03db5fa2d08a30605b9eea2ebf3da765aa753736240f71b856f3c57180606193"
+    },
+    {
+      "file": "Sfx_B01_25.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 25,
+      "frames": 73016,
+      "sha256": "ee4031e25eb2e937876f0177c5c08116dd49e60ef25de08dc05017e66705f304"
+    },
+    {
+      "file": "Sfx_B01_26.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 26,
+      "frames": 70694,
+      "sha256": "38c7621b9a721ace1f2e1ba8c46279332bc596ba69f4c10876bed73f3d2eaadb"
+    },
+    {
+      "file": "Sfx_B01_27.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 27,
+      "frames": 78621,
+      "sha256": "e454260c3594730ca1ce939ae8dbddc333b008fb5017a422b2036863e6beadc1"
+    },
+    {
+      "file": "Sfx_B01_28.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 28,
+      "frames": 80943,
+      "sha256": "e40b3c6d79b819cd60cff37dc6c3ea14f245d171a2235631846608d2773e18c6"
+    },
+    {
+      "file": "Sfx_B01_29.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 29,
+      "frames": 80943,
+      "sha256": "c6410a6be8d248245bcc4e7bbbe97f8a6df2e2ba2bd29a589bf2a01c295ebbd0"
+    },
+    {
+      "file": "Sfx_B01_30.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 30,
+      "frames": 8019,
+      "sha256": "bc5c2cc59113f37f18d1819820661d0c4994e262b429889b32f328e58f1a4d43"
+    },
+    {
+      "file": "Sfx_B01_31.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 31,
+      "frames": 7225,
+      "sha256": "e46e0765aa39c4462eebd34d31afa62fe071a60a3b2fad5e5bbdc5bca96e0a79"
+    },
+    {
+      "file": "Sfx_B01_32.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 32,
+      "frames": 8451,
+      "sha256": "e08af05f64bb29dc96f09ed434d189afeef8efb5633054441bce4c539e8df098"
+    },
+    {
+      "file": "Sfx_B01_33.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 33,
+      "frames": 8911,
+      "sha256": "49c8c8762a483d4107c147e085b0cea15b8c76867c0f34dd99c930f240003808"
+    },
+    {
+      "file": "Sfx_B01_34.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 34,
+      "frames": 51056,
+      "sha256": "3f1b4bbc9c0c7b74704c98b468c070725516ebd0544978b8aacde58f38ef3cb0"
+    },
+    {
+      "file": "Sfx_B01_35.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 35,
+      "frames": 57057,
+      "sha256": "baecbfb54f9b84be639b74c310bd76fe4c613e63501f3025842bf3e2c812dc32"
+    },
+    {
+      "file": "Sfx_B01_36.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 36,
+      "frames": 50240,
+      "sha256": "d70bcddb2fbbd7fad263044d6fc2d1b66b97bf5c315dcaf6e7bf7fc1301fb6de"
+    },
+    {
+      "file": "Sfx_B01_37.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 37,
+      "frames": 50243,
+      "sha256": "228bc2ad21b0b4d905d2fcaf9c90c68f5c65028c8396c76ca68dae9acab5d769"
+    },
+    {
+      "file": "Sfx_B01_38.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 38,
+      "frames": 49966,
+      "sha256": "a611cc8eaec91b92f82df91bc9e0efba0f7572d4d8bd05e3232d4aac3051ad34"
+    },
+    {
+      "file": "Sfx_B01_39.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 39,
+      "frames": 71251,
+      "sha256": "ec281bab8852f68460e06e914d6687c9259519a96dbbe725276a846292454dab"
+    },
+    {
+      "file": "Sfx_B01_40.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 40,
+      "frames": 103846,
+      "sha256": "476a5e3b27b2eb6693c27e668433df78034fdef5a746f10fbeb5ca2eeb2cb286"
+    },
+    {
+      "file": "Sfx_B01_41.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 41,
+      "frames": 67507,
+      "sha256": "eed47fd025ea4c40f5e56cf327cc4c4b81d07655937826efd7fc8f6fef4509cb"
+    },
+    {
+      "file": "Sfx_B01_42.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 42,
+      "frames": 89386,
+      "sha256": "089d4514360d583538a2e3622d23131cc7ce35025ed8b782f150d1596f74bcee"
+    },
+    {
+      "file": "Sfx_B01_43.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 43,
+      "frames": 61325,
+      "sha256": "0503ef4be47e712cd9963929e43593f359a7f2e28533a131dab6cd28df8ed016"
+    },
+    {
+      "file": "Sfx_B01_44.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 44,
+      "frames": 93491,
+      "sha256": "75f0d9cbaedbce4871409828f7733acb4f4c1be6c7ce5817ab46b7bea402dba5"
+    },
+    {
+      "file": "Sfx_B01_45.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 45,
+      "frames": 92953,
+      "sha256": "d2b7e96e156741319f58f0a3723ede78c66b565966f9ddf5ca2ed4ca61bba558"
+    },
+    {
+      "file": "Sfx_B01_46.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 46,
+      "frames": 94277,
+      "sha256": "1bc477e766db13286b8a31ab99887a26e460012bf8a8f0be3bbfb610e371229d"
+    },
+    {
+      "file": "Sfx_B01_47.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 47,
+      "frames": 310934,
+      "sha256": "7c2e385852aaaf3b7d517daa5a62b4b1fbc42552ebc7558df6f1996afce2dfe5"
+    },
+    {
+      "file": "Sfx_B01_48.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 48,
+      "frames": 39270,
+      "sha256": "86ee9d15e6be1fb2e4fe151afcf71f8576cf6506c960c69095cfd18581c3fb73"
+    },
+    {
+      "file": "Sfx_B01_49.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 49,
+      "frames": 39292,
+      "sha256": "de7408f1f6c22b39cbf19285b7afdb051c8028e4818950e7ee527a0b61b062de"
+    },
+    {
+      "file": "Sfx_B01_50.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 50,
+      "frames": 154326,
+      "sha256": "c45631e3079ee9317d625088e4e73d400514024326d76c8f25882d38ab744435"
+    },
+    {
+      "file": "Sfx_B01_51.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 51,
+      "frames": 103369,
+      "sha256": "832b9d0bc622a1e46e314373a7c607f6648f16ba8f15c075f8184d1469a77dff"
+    },
+    {
+      "file": "Sfx_B01_52.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 52,
+      "frames": 43363,
+      "sha256": "b606d71c78aac4a694bc389d8f75228cabc377c73fb7848294970b4c012f9c58"
+    },
+    {
+      "file": "Sfx_B01_53.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 53,
+      "frames": 87399,
+      "sha256": "858e055d2972ebe3c093f068d5570530f9bf7132e29aebd70d9de83cde9765ce"
+    },
+    {
+      "file": "Sfx_B01_54.wav",
+      "rom_bank": "0x07AD19",
+      "command": 4,
+      "slot": 54,
+      "frames": 36793,
+      "sha256": "b712c86c4e395559f05fef7cef7d031edaa9ec0e82d9bca20dacd1e90c42c9a8"
+    },
+    {
+      "file": "Music_B02_00.wav",
+      "rom_bank": "0x081A02",
+      "command": 6,
+      "slot": 0,
+      "frames": 2406400,
+      "sha256": "14af35ae9ab001d41367f7e296a72f73253312aa3e73389aa48eb4f5c3e4e6fb"
+    },
+    {
+      "file": "Sfx_B02_00.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 0,
+      "frames": 76818,
+      "sha256": "bee61057bf37006627888f39beb1a9d39f180d9f44a121e4180f851ff559fe65"
+    },
+    {
+      "file": "Sfx_B02_01.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 1,
+      "frames": 76818,
+      "sha256": "26459503fa7a8047315139bce1287f458d999d84730c469337e38a7beb22fb5b"
+    },
+    {
+      "file": "Sfx_B02_02.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 2,
+      "frames": 76818,
+      "sha256": "b8daab3fe959306c8a367e26149c4f67f1d7a2bf65360e25371247a70c591cdf"
+    },
+    {
+      "file": "Sfx_B02_03.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 3,
+      "frames": 42656,
+      "sha256": "6ac304e61f218693521c276c26e9431969f4f0926e30beef371b26cb867d060f"
+    },
+    {
+      "file": "Sfx_B02_04.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 4,
+      "frames": 42656,
+      "sha256": "c1d7eda0a2dc58108b5d39f93e01e00a8f41307d0c0b758ebbd69414278aaf77"
+    },
+    {
+      "file": "Sfx_B02_05.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 5,
+      "frames": 16443,
+      "sha256": "c32179e8a5e94175909bbd410ea469e5ab889832a095e7b08cd0f8d4bc922793"
+    },
+    {
+      "file": "Sfx_B02_06.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 6,
+      "frames": 16384,
+      "sha256": "ad51fc6c932172f6094343ab87e85dee5aa92069cc2e7dbc8704b43ae80a5375"
+    },
+    {
+      "file": "Sfx_B02_07.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 7,
+      "frames": 23290,
+      "sha256": "53352fba7b81d325639d4af7935964474f035b63998f3f0f54291e8275b88058"
+    },
+    {
+      "file": "Sfx_B02_08.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 8,
+      "frames": 23347,
+      "sha256": "cb881005d5ccefe25115a745af9994a245fc0ada4a8e537e441d0767297969a9"
+    },
+    {
+      "file": "Sfx_B02_09.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 9,
+      "frames": 23195,
+      "sha256": "e028db14c89f1424b1db3ddfcbe4ab56f5bf2bf626102a088405c24a3897b7a5"
+    },
+    {
+      "file": "Sfx_B02_10.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 10,
+      "frames": 23211,
+      "sha256": "5f2b1ea387d6f0648ee45a2dbd881f6ad45f4dccd658e6b6d081d0b7c203d78e"
+    },
+    {
+      "file": "Sfx_B02_11.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 11,
+      "frames": 358429,
+      "sha256": "97a9eb6d1b78169251b7707ffabd8993fb4b6cdda55b4cd4422cf05372834d04"
+    },
+    {
+      "file": "Sfx_B02_12.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 12,
+      "frames": 358435,
+      "sha256": "ba8efeac58aa4fba836d262f9421a64532edb3d561a7870d26c1c46494ef4cb6"
+    },
+    {
+      "file": "Sfx_B02_13.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 13,
+      "frames": 358425,
+      "sha256": "08aa00d769aeb90a9377a73c5c9080acc93ddbfa6644fb3b39493668d935cd60"
+    },
+    {
+      "file": "Sfx_B02_14.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 14,
+      "frames": 358422,
+      "sha256": "7027cff0adb0e519d427cce84ea5dcc04b1d74ab945613d40f83f38005ae4327"
+    },
+    {
+      "file": "Sfx_B02_15.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 15,
+      "frames": 358418,
+      "sha256": "3b543bb0943310eb3053af5b115247f4d736d51db37001a7416b63f7be085c51"
+    },
+    {
+      "file": "Sfx_B02_16.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 16,
+      "frames": 358429,
+      "sha256": "68b44ffb40a5cbd529bb34d4c469781eb291733875a9e35cfe5e11421ae8b26b"
+    },
+    {
+      "file": "Sfx_B02_17.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 17,
+      "frames": 358435,
+      "sha256": "0ebd8bf96de380291ba47949752d36519312355650ba008cb7f0d724de11fdb6"
+    },
+    {
+      "file": "Sfx_B02_18.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 18,
+      "frames": 358425,
+      "sha256": "1220a0d2d2451630799cb39a8bee16517139f2f21ef52ca2edad786ef06bea8b"
+    },
+    {
+      "file": "Sfx_B02_19.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 19,
+      "frames": 358422,
+      "sha256": "212c7907b1d77f2345da83e41be7c4a16145030f6b600cd2d72f366cce4a07a3"
+    },
+    {
+      "file": "Sfx_B02_20.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 20,
+      "frames": 358418,
+      "sha256": "19eb540082f3ec15c1b9eae627102bd230d05d89ab771a7698aff3e9b7c8160b"
+    },
+    {
+      "file": "Sfx_B02_21.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 21,
+      "frames": 358501,
+      "sha256": "24d522038150becdf90f52c62adeac5507a696fd77b43ba55f9369c6dcc57443"
+    },
+    {
+      "file": "Sfx_B02_22.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 22,
+      "frames": 358501,
+      "sha256": "cda287c05f685226ff7c8eb4960eed22bfc5c2af0114275be564ebbcbe157935"
+    },
+    {
+      "file": "Sfx_B02_23.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 23,
+      "frames": 358503,
+      "sha256": "8a107ccbd5ecfe08ab54a3e96548222c3929369c1d5a099c13c4e33cc8b988dd"
+    },
+    {
+      "file": "Sfx_B02_24.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 24,
+      "frames": 358503,
+      "sha256": "28af1e8ceeea9765788f39d5a52da86a203bea308055885f4f999b00acce0688"
+    },
+    {
+      "file": "Sfx_B02_25.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 25,
+      "frames": 358503,
+      "sha256": "fa8603712b236066993495a167dabaca11c67776fbf3a4a048e0bb13ad95a017"
+    },
+    {
+      "file": "Sfx_B02_26.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 26,
+      "frames": 74872,
+      "sha256": "e2de2299bfeb0115796cb6206f97354cad0921cd37470cfb1f5f37d1833ad288"
+    },
+    {
+      "file": "Sfx_B02_27.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 27,
+      "frames": 74872,
+      "sha256": "632bacb96dd53bb4d72c656b3037f96beced876321a64426948f6f400fe7c793"
+    },
+    {
+      "file": "Sfx_B02_28.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 28,
+      "frames": 74872,
+      "sha256": "6afa474fa162a19e1f89d4b77492f8dc73edfa769720b0d9612e7a4a31bbf744"
+    },
+    {
+      "file": "Sfx_B02_29.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 29,
+      "frames": 74872,
+      "sha256": "bcb81ed65c386be9985dc027bcfc60aca9ececdb2c1c3ca5e960175d7e1a32bb"
+    },
+    {
+      "file": "Sfx_B02_30.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 30,
+      "frames": 74872,
+      "sha256": "2704ccb38c46a0f1061d78d3db4698c93af7a478bfb61738cacd4077c3b8a4ac"
+    },
+    {
+      "file": "Sfx_B02_31.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 31,
+      "frames": 74872,
+      "sha256": "b2cb3d22c7b676cf98c3a558ae61d9333c00f08dadd5751b7ea1c42a6567a184"
+    },
+    {
+      "file": "Sfx_B02_32.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 32,
+      "frames": 74872,
+      "sha256": "6b44dcc2cc31089d68b198cdf5ff03901fdf96b78d67f0aed1e90e758059f46e"
+    },
+    {
+      "file": "Sfx_B02_33.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 33,
+      "frames": 74872,
+      "sha256": "9ba399bf35367e5a88be84c95ede6244f2151a6a48862dfa3e7964a8c56a8618"
+    },
+    {
+      "file": "Sfx_B02_34.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 34,
+      "frames": 74872,
+      "sha256": "3c64eb79f2dd78d85cd9cda0a39123eb592b6754ed5e4eec1f62cf6e4a56b57f"
+    },
+    {
+      "file": "Sfx_B02_35.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 35,
+      "frames": 74872,
+      "sha256": "8cc577726fabe374c0c5dbad199795e3b511983036dcf53d479dd6c30aaaf2ff"
+    },
+    {
+      "file": "Sfx_B02_36.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 36,
+      "frames": 16630,
+      "sha256": "3749ebf991d695e9642fbb2f09220ab184d04e35e7e66d79c0c8ffa9bb81676e"
+    },
+    {
+      "file": "Sfx_B02_37.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 37,
+      "frames": 16626,
+      "sha256": "8f9e27e09d4ba19df0ad309ae1e3b91721c226ebba1988112383f07324ff4be0"
+    },
+    {
+      "file": "Sfx_B02_38.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 38,
+      "frames": 16634,
+      "sha256": "8d5b22cf2a63c41043619d0582fa71b092d0ee6005ff20449fce7ec22c13cff4"
+    },
+    {
+      "file": "Sfx_B02_39.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 39,
+      "frames": 16646,
+      "sha256": "147c8d55dfeffa91dd4ff61595fa88e1e5c5e007abcaa56e2b3067213317a821"
+    },
+    {
+      "file": "Sfx_B02_40.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 40,
+      "frames": 74872,
+      "sha256": "9acfa18a2fcc8b0c653335afa077cc00d2dffa706d74c4eac75f19b29adfa94c"
+    },
+    {
+      "file": "Sfx_B02_41.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 41,
+      "frames": 74872,
+      "sha256": "56cadbde2b40ec0efe05bbc2aa0b5452420e053792932ec2bcef5737cca10d1b"
+    },
+    {
+      "file": "Sfx_B02_42.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 42,
+      "frames": 74871,
+      "sha256": "79590627dcba80323625599def3ea0c4eab1cf6ea375f4da1fdbf772065fed71"
+    },
+    {
+      "file": "Sfx_B02_43.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 43,
+      "frames": 43647,
+      "sha256": "e1a6916351a6e489bc659e65fe5572d209c400e6f814f87e8707a72bee57d9bf"
+    },
+    {
+      "file": "Sfx_B02_44.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 44,
+      "frames": 43649,
+      "sha256": "39dca90d1f421ea2daeb3d23525fd8cd37979cf4ea87a9eca9e885a969be093e"
+    },
+    {
+      "file": "Sfx_B02_45.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 45,
+      "frames": 43649,
+      "sha256": "b699655af15f6fc7bf0e13b9b1824f1e9dc2edbb5c631929b19a75a4637bda2e"
+    },
+    {
+      "file": "Sfx_B02_46.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 46,
+      "frames": 43651,
+      "sha256": "dfffdcf9c0bf15540b398c9d4bc870d76ba9ff30642cf55a1f4f88faad1d6207"
+    },
+    {
+      "file": "Sfx_B02_47.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 47,
+      "frames": 43651,
+      "sha256": "853a43c7dd8f2270f69210e0f093ab7d67586a2e6712f5f9fffe54d2fbcc5c5c"
+    },
+    {
+      "file": "Sfx_B02_48.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 48,
+      "frames": 23428,
+      "sha256": "9e75e6ab98cb1d10a29a5b2d9bda28820687ad9dea0c331476cea7aa7b600123"
+    },
+    {
+      "file": "Sfx_B02_49.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 49,
+      "frames": 23426,
+      "sha256": "6267be29e593788df3e34dc9e0647395502de7fe685c71a9f9d782079e959a92"
+    },
+    {
+      "file": "Sfx_B02_50.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 50,
+      "frames": 23422,
+      "sha256": "a65d5e63d2ad81ce75f76cc3c1c849e55ae4988c3773da1ed810ed8c6267c02d"
+    },
+    {
+      "file": "Sfx_B02_51.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 51,
+      "frames": 23437,
+      "sha256": "a0548567d180244f34710facddb164cc060b2ed2b194585ef0cfd2e2069a282a"
+    },
+    {
+      "file": "Sfx_B02_52.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 52,
+      "frames": 23436,
+      "sha256": "0aa8967926dba7395755272184a313b07bec0cc8bb77ba38e6ecc014a0ff7f12"
+    },
+    {
+      "file": "Sfx_B02_53.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 53,
+      "frames": 43583,
+      "sha256": "ec58b120b63c7cfae828a44d3cc835cc55632aa85687d0700b38142df152db77"
+    },
+    {
+      "file": "Sfx_B02_54.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 54,
+      "frames": 128055,
+      "sha256": "1c09e1871a5c808b7722b5c9dddaa1fbef2abffd694fc59a072e24bdc2182021"
+    },
+    {
+      "file": "Sfx_B02_55.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 55,
+      "frames": 41214,
+      "sha256": "75deb27f57bc8d6532cca0859cf1c3545fead97d67c39dda803f9ec6ff11d1a5"
+    },
+    {
+      "file": "Sfx_B02_56.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 56,
+      "frames": 82958,
+      "sha256": "2b687861b95246a9486c2295903fe5d6d660310da6a77c7ef285a7eb49a22120"
+    },
+    {
+      "file": "Sfx_B02_57.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 57,
+      "frames": 184361,
+      "sha256": "ccab48756afbdc52aa9175b985cca6d9f1a2877d598ed41c991b0742e55d6ecf"
+    },
+    {
+      "file": "Sfx_B02_58.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 58,
+      "frames": 75903,
+      "sha256": "b1e6ffb2a4c5ffa536480982a508155b1a2dbb91a9f4c6486bcf420b44fe9942"
+    },
+    {
+      "file": "Sfx_B02_59.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 59,
+      "frames": 45287,
+      "sha256": "7771a96f35418f09a7dc6708a2ff307dacb41ce7ef260f6154a0e06f155460f9"
+    },
+    {
+      "file": "Sfx_B02_60.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 60,
+      "frames": 45287,
+      "sha256": "e2861f4043a8325862b7aa3862192e7c5aba8a843340b146509ff6de88324d6e"
+    },
+    {
+      "file": "Sfx_B02_61.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 61,
+      "frames": 45287,
+      "sha256": "1253912beeaba3bcfe1c7360366e93effbed6c31777f46a93a8ffa5b3c0e9fdc"
+    },
+    {
+      "file": "Sfx_B02_62.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 62,
+      "frames": 45287,
+      "sha256": "b4f39e8d971e673ca4450d02ffa7f3858ee75347938534526cc6e23f8c98c755"
+    },
+    {
+      "file": "Sfx_B02_63.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 63,
+      "frames": 20201,
+      "sha256": "ece2abf60066228b9b3ad041984d423967d320ab407f3073a1a19a1fc509fb99"
+    },
+    {
+      "file": "Sfx_B02_64.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 64,
+      "frames": 30221,
+      "sha256": "4e4a150ed8ed3bdd9b4ba17c4c3de6213df346325b061cd1f4f4655694107ce1"
+    },
+    {
+      "file": "Sfx_B02_65.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 65,
+      "frames": 32090,
+      "sha256": "38cb1e67aea726ef4d58e46d9bf6fb3511d50409ec2bcf4fa01888bd01f99c4e"
+    },
+    {
+      "file": "Sfx_B02_66.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 66,
+      "frames": 29314,
+      "sha256": "8faf942719731ecd6e247ccc7d7bea457a9c9b9ea19af6462aa230423d744e54"
+    },
+    {
+      "file": "Sfx_B02_67.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 67,
+      "frames": 28435,
+      "sha256": "f84515c467cfbe85c3c1b0d98a41e5fc4916dc7eea57112aa673e819500d2f99"
+    },
+    {
+      "file": "Sfx_B02_68.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 68,
+      "frames": 14578,
+      "sha256": "de00d1537fd3e6dd162481fc3cfe7007f6b0460ae3b8667bcd68d9ebc678d7f1"
+    },
+    {
+      "file": "Sfx_B02_69.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 69,
+      "frames": 21841,
+      "sha256": "c1f38699f8d358553f59dc79b1ab0ee16bf5479c8062dfa3563d02b6afbcf953"
+    },
+    {
+      "file": "Sfx_B02_70.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 70,
+      "frames": 21841,
+      "sha256": "5d19371516eaedadf4169a21f3f548381d270164220c27fff510580151982987"
+    },
+    {
+      "file": "Sfx_B02_71.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 71,
+      "frames": 21878,
+      "sha256": "012e9330856973538f34c9f310be221ca40cde9b680190d6c41c3e483c0dc9e0"
+    },
+    {
+      "file": "Sfx_B02_72.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 72,
+      "frames": 21880,
+      "sha256": "dda6a3f2953c9dce824413ce0f900de10ec0adb29f32be68717412ba2f0a2cf4"
+    },
+    {
+      "file": "Sfx_B02_73.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 73,
+      "frames": 12545,
+      "sha256": "5964ab11afa028b9b61f1708f98ba72ac0ba6d1691bbc36b2ec8a87ece30ffd3"
+    },
+    {
+      "file": "Sfx_B02_74.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 74,
+      "frames": 18622,
+      "sha256": "e28887a8abbb0363f6e02b2be1f2d631ef05db1bc61143d7429bbccec15d398b"
+    },
+    {
+      "file": "Sfx_B02_75.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 75,
+      "frames": 18622,
+      "sha256": "d535b2893dfbaf787fd53d719a189e01d2f29d9dd1957e47041c8324d8253013"
+    },
+    {
+      "file": "Sfx_B02_76.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 76,
+      "frames": 18622,
+      "sha256": "7b226ad0f3703d9d8969b5f3338304c7f7887d3a211e43eaf4b18ce727e992a4"
+    },
+    {
+      "file": "Sfx_B02_77.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 77,
+      "frames": 18622,
+      "sha256": "7fab23538f8220fe1fb874ebc3e42a8ab2af1f8afbf6861c2caffb6e4dc4ac0d"
+    },
+    {
+      "file": "Sfx_B02_78.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 78,
+      "frames": 36896,
+      "sha256": "b4d05c452242c382872a2628d4ee567129d54f154219b54628e06a208eb1b640"
+    },
+    {
+      "file": "Sfx_B02_79.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 79,
+      "frames": 36896,
+      "sha256": "18ef9a19f65a27ddc69359b5f5d040d004b9552a0eef1a5196930d8ccd13ea57"
+    },
+    {
+      "file": "Sfx_B02_80.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 80,
+      "frames": 36896,
+      "sha256": "9881f49296e6ee0a0ee32ae2c5b09f19d17dda8da8ea8e02c267c4454c514cd8"
+    },
+    {
+      "file": "Sfx_B02_81.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 81,
+      "frames": 36896,
+      "sha256": "9388906498b67d90a1f1c4ee400c0838e4d064cc79ba7195ab10a9db1bc25703"
+    },
+    {
+      "file": "Sfx_B02_82.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 82,
+      "frames": 165460,
+      "sha256": "4c3cda7c723eb8effbc1bb05ee72963cd08cd4e1999fe5deeccea3c419415573"
+    },
+    {
+      "file": "Sfx_B02_83.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 83,
+      "frames": 174207,
+      "sha256": "549fbe624e5f696a3e2aad62ebeb0f7bde91b0310763678bbc351776144b28f2"
+    },
+    {
+      "file": "Sfx_B02_84.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 84,
+      "frames": 35096,
+      "sha256": "a613c02323d850f691130b27c9f8f81eb90c88d5d9c8925103802e85331e12e6"
+    },
+    {
+      "file": "Sfx_B02_85.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 85,
+      "frames": 27150,
+      "sha256": "19160b42a0241837e4373d7c18c308bef290388140b13926563ebec42de58689"
+    },
+    {
+      "file": "Sfx_B02_86.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 86,
+      "frames": 19399,
+      "sha256": "eb3a69bc564755200ab5adddc7a5144c3d3e52ab514e19389ca84aeb4623f11d"
+    },
+    {
+      "file": "Sfx_B02_87.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 87,
+      "frames": 14136,
+      "sha256": "f7090967f9e5c9a03ec252f02108f9f2556e70d72f7bfe2db45c42170ab490b7"
+    },
+    {
+      "file": "Sfx_B02_88.wav",
+      "rom_bank": "0x081A02",
+      "command": 4,
+      "slot": 88,
+      "frames": 65760,
+      "sha256": "d2f532ed318766b3044b8fca40dd67a30705bd0c1b796b15b1116a38f247ff1d"
+    },
+    {
+      "file": "Music_B03_00.wav",
+      "rom_bank": "0x08888E",
+      "command": 6,
+      "slot": 0,
+      "frames": 3604480,
+      "sha256": "d7dbdc213629b17f22ffe3c3be8ca2ffdadfee45f6e9f2bd67611673658960ca"
+    },
+    {
+      "file": "Music_B03_01.wav",
+      "rom_bank": "0x08888E",
+      "command": 6,
+      "slot": 1,
+      "frames": 3440640,
+      "sha256": "bec4089d3c87df05514251f423cd32e358cfcf23b0af8fb124b1cb42c95ba6ad"
+    },
+    {
+      "file": "Sfx_B03_00.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 0,
+      "frames": 16736,
+      "sha256": "a6143f8a472234ebb67f9891069f4882c3f447684cd994c66413d4dd9844d311"
+    },
+    {
+      "file": "Sfx_B03_01.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 1,
+      "frames": 16736,
+      "sha256": "46c5dc806f7431bb506809ad5ad30e33aaa1378ba9ff9b2819ef07d52252ba88"
+    },
+    {
+      "file": "Sfx_B03_02.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 2,
+      "frames": 20096,
+      "sha256": "09bbaf6a6ca14add336f154aad2a13c237a67b7808e659f451074a67aeb8239d"
+    },
+    {
+      "file": "Sfx_B03_03.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 3,
+      "frames": 20096,
+      "sha256": "6a210c9f22b0ba77bb1b760531fb4fea6c843ebd2b501c6b986fa5cfea7508ae"
+    },
+    {
+      "file": "Sfx_B03_04.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 4,
+      "frames": 30627,
+      "sha256": "6360d75319ccac83204a64dea91077be40fd24d122e42f43a90a81b35f2f8fba"
+    },
+    {
+      "file": "Sfx_B03_05.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 5,
+      "frames": 7761,
+      "sha256": "3e3bcc1f9f13b9bac701dd98dac555264a47c7ffbc5ee634752f8c5a8791cf91"
+    },
+    {
+      "file": "Sfx_B03_06.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 6,
+      "frames": 8468,
+      "sha256": "4ff8d6513f818cf7a44f5e66ed1ef8cbf46e965246715120b70b125d0a44295b"
+    },
+    {
+      "file": "Sfx_B03_07.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 7,
+      "frames": 61769,
+      "sha256": "42fb222bd3c0d2cfab4d74dd0f049f2c58e81711117ed978d646803c94a5053f"
+    },
+    {
+      "file": "Sfx_B03_08.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 8,
+      "frames": 10768,
+      "sha256": "063efff67a469c35f19f52b2c59bf8e2cfb722eed8dc1ce1c5ef475c17dc44ce"
+    },
+    {
+      "file": "Sfx_B03_09.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 9,
+      "frames": 17403,
+      "sha256": "b1472547a2b09371a8fada556f8262a7b978c5d8da4d61449026061c16e8a913"
+    },
+    {
+      "file": "Sfx_B03_10.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 10,
+      "frames": 12749,
+      "sha256": "7e97eb1717eaa6fdf0083d43b65bfab90167ad7f1c3dc5e23361f5a57718f3ca"
+    },
+    {
+      "file": "Sfx_B03_11.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 11,
+      "frames": 82184,
+      "sha256": "63382f58ed1c7af42a6ba438b036748ca5f90cf1bfa143db79bb483ec8a0e60e"
+    },
+    {
+      "file": "Sfx_B03_12.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 12,
+      "frames": 38152,
+      "sha256": "7c602ae15b5e13392c8b3f1cd9e3e74104b0f19672972422c766b442056c3f22"
+    },
+    {
+      "file": "Sfx_B03_13.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 13,
+      "frames": 38137,
+      "sha256": "e6c2dab896e5cd1eddbe9663e5cbcaf7c1daa87b0c40b6100918e86f93dc3fbe"
+    },
+    {
+      "file": "Sfx_B03_14.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 14,
+      "frames": 20096,
+      "sha256": "73485aa55adb39a029596677d32b7a321cfea8b0ffba98ef341860ab3fd73e61"
+    },
+    {
+      "file": "Sfx_B03_15.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 15,
+      "frames": 108677,
+      "sha256": "4b299f580e53d111391d4a749bba289c2981a981705a36c944e18e3d2d22e3df"
+    },
+    {
+      "file": "Sfx_B03_16.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 16,
+      "frames": 3896,
+      "sha256": "86828ee35f1f64698b0c0b5061bde3ed1d31045003b70238c9977b56c6f85419"
+    },
+    {
+      "file": "Sfx_B03_17.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 17,
+      "frames": 4493,
+      "sha256": "43be04cfeb59c3c0005dde7507a0c32de6fb75060c2d591dd77cf90607a12dca"
+    },
+    {
+      "file": "Sfx_B03_18.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 18,
+      "frames": 45966,
+      "sha256": "7d8a572b52ef39b7fe937aef976ce6bba9cb475d54d1a63ebf3f68b846a49160"
+    },
+    {
+      "file": "Sfx_B03_19.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 19,
+      "frames": 89388,
+      "sha256": "41fcde8de0e5a02520c6863179eb32c70979a3cc463244550fb5246d6f23925b"
+    },
+    {
+      "file": "Sfx_B03_20.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 20,
+      "frames": 45860,
+      "sha256": "06208d871bbadcc055a3cf13d8c8bce990affc98881b54429d0278eb94dfbcb9"
+    },
+    {
+      "file": "Sfx_B03_21.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 21,
+      "frames": 17402,
+      "sha256": "d02a8927fd02a3e07716fe07d92daabf1aad1e9ed55d057fc567521efbf45847"
+    },
+    {
+      "file": "Sfx_B03_22.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 22,
+      "frames": 153522,
+      "sha256": "8e2313138d6db46a14b6eafcdfb7d5d63a09fe513a96ca205192257b0b153a16"
+    },
+    {
+      "file": "Sfx_B03_23.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 23,
+      "frames": 80180,
+      "sha256": "c9806cd73f4490319dcab4c034054d8206fd667a8b815e5f34eafec5656dabc0"
+    },
+    {
+      "file": "Sfx_B03_24.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 24,
+      "frames": 20256,
+      "sha256": "6e0afbc0ddfca7acae5736170e5d2a634987567e88fb4760582444cbe2fa3769"
+    },
+    {
+      "file": "Sfx_B03_25.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 25,
+      "frames": 10017,
+      "sha256": "e2c63bd2796249603a616bc233d2ab3248170ffc972d2ac5d1407569563447de"
+    },
+    {
+      "file": "Sfx_B03_26.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 26,
+      "frames": 10463,
+      "sha256": "55c49a04be832c7de2c85dc692c071a9d0123f71e73c668bb87d275ba4d431af"
+    },
+    {
+      "file": "Sfx_B03_27.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 27,
+      "frames": 101986,
+      "sha256": "1da9561cef37c004dd165ebcd92d468cb02a41a871eed1186dac0c4220864d52"
+    },
+    {
+      "file": "Sfx_B03_28.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 28,
+      "frames": 41425,
+      "sha256": "a88e0453457bf920efd8ca8a563c1978552e641c898ee32bb51d1714e7d61398"
+    },
+    {
+      "file": "Sfx_B03_29.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 29,
+      "frames": 11028,
+      "sha256": "5aedc23a7525146953a37515ddb53eb4eed30615e4d9c99605f20d2f38862aa9"
+    },
+    {
+      "file": "Sfx_B03_30.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 30,
+      "frames": 15453,
+      "sha256": "f457e7de3bd10c25b84c1f3edcbd489703d835004dd6d36d11fc7b0ac6d48df8"
+    },
+    {
+      "file": "Sfx_B03_31.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 31,
+      "frames": 10768,
+      "sha256": "d4886abbd187bab2f28c02c7332a9abc2d3675779b8e740355387df0f787057c"
+    },
+    {
+      "file": "Sfx_B03_32.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 32,
+      "frames": 9674,
+      "sha256": "35f2e593f246a6acfd0cbecce271af6d502f7a773678013a911d723fbf2a8a12"
+    },
+    {
+      "file": "Sfx_B03_33.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 33,
+      "frames": 63812,
+      "sha256": "832ae188b33534d8df313f0673d8870384818eda8841962201b9e18efea15265"
+    },
+    {
+      "file": "Sfx_B03_34.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 34,
+      "frames": 63812,
+      "sha256": "883110df2477db0c635b7f1ca7b1f4db96791ad5e202c0535c9f6f13c9d04795"
+    },
+    {
+      "file": "Sfx_B03_35.wav",
+      "rom_bank": "0x08888E",
+      "command": 4,
+      "slot": 35,
+      "frames": 87394,
+      "sha256": "32a131653081d67e2c541dc9645d1df210114766d806609eb5a5f4a5bdfd877c"
+    },
+    {
+      "file": "Music_B04_00.wav",
+      "rom_bank": "0x090020",
+      "command": 6,
+      "slot": 0,
+      "frames": 268800,
+      "sha256": "9092314d4287ffa02ed254bbe93639ccb3031de5f03d9df45610412ad8eb7b55"
+    },
+    {
+      "file": "Music_B04_01.wav",
+      "rom_bank": "0x090020",
+      "command": 6,
+      "slot": 1,
+      "frames": 4605440,
+      "sha256": "e398e9ea62a55b1c5fe07404fbfd355b9d66a4e3229ea9308fedc6b40cc8a17c"
+    },
+    {
+      "file": "Sfx_B04_00.wav",
+      "rom_bank": "0x090020",
+      "command": 4,
+      "slot": 0,
+      "frames": 18744,
+      "sha256": "433ee158e57abf6ed7d995d53821945ddd1fc53f44c88d7370ed0b4dcb9be8d7"
+    },
+    {
+      "file": "Sfx_B04_01.wav",
+      "rom_bank": "0x090020",
+      "command": 4,
+      "slot": 1,
+      "frames": 26182,
+      "sha256": "2728054430dd743452a5a59b7d8f3fa0994212fe5f99b1df890758cc01cac2d6"
+    },
+    {
+      "file": "Sfx_B04_02.wav",
+      "rom_bank": "0x090020",
+      "command": 4,
+      "slot": 2,
+      "frames": 34598,
+      "sha256": "96017d993ec395e09783a703e176f56375223baa59e0a28d111beb3a811d7707"
+    },
+    {
+      "file": "Sfx_B04_03.wav",
+      "rom_bank": "0x090020",
+      "command": 4,
+      "slot": 3,
+      "frames": 51425,
+      "sha256": "9c7cba14360307224349bc972007537c11e5de618d67db18fcea24a58e80fabe"
+    },
+    {
+      "file": "Sfx_B04_04.wav",
+      "rom_bank": "0x090020",
+      "command": 4,
+      "slot": 4,
+      "frames": 20374,
+      "sha256": "c01570de020dc5dedc912a80376ee5ff71fb178628d6117f8069e34ab009ea76"
+    },
+    {
+      "file": "Sfx_B05_00.wav",
+      "rom_bank": "0x047730",
+      "command": 4,
+      "slot": 0,
+      "frames": 26543,
+      "sha256": "274f1c569d3bb6a2a9c822eb4e6f3495ed7e61ecf878d3e93a3f090ab4534ed0"
+    },
+    {
+      "file": "Sfx_B05_01.wav",
+      "rom_bank": "0x047730",
+      "command": 4,
+      "slot": 1,
+      "frames": 28889,
+      "sha256": "9b10892ed6e870884919e350d3aed0d73c112cd76bfb80fd183acd1a8387f4fb"
+    },
+    {
+      "file": "Sfx_B05_02.wav",
+      "rom_bank": "0x047730",
+      "command": 4,
+      "slot": 2,
+      "frames": 24557,
+      "sha256": "59513aeab5f3db73d8a142612e04d7771f9c404ec75e9973d404fdce1b0a66ed"
+    },
+    {
+      "file": "Sfx_B05_03.wav",
+      "rom_bank": "0x047730",
+      "command": 4,
+      "slot": 3,
+      "frames": 27901,
+      "sha256": "77a590fb49e41b6d0e05ef45d633f051850cb40a82c7890d2b609c666be96f1a"
+    }
+  ],
+  "silent_slots": [
+    "Sfx_B04_05"
+  ]
+}

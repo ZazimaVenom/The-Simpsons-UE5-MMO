@@ -1,0 +1,111 @@
+{
+  "source": "Newly illustrated Springfield globe and landmark artwork for the Planet expansion. No assets imported from Backyard Monsters.",
+  "assets": {
+    "PlanetSky": {
+      "width": 1586,
+      "height": 992,
+      "mode": "RGB",
+      "pixel_sha256": "be8dc1e1cd9e2874a2da778cb0592a818524e5d2d110c5736d96b9bbb0899263",
+      "sha256": "6f742c4e0783652e138859454aa6c612dcb9def6448ad74e14992580e06c1d51"
+    },
+    "PlanetIcons": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pixel_sha256": "a07d5f700e4c87471735c78b628262239ebd9eeeb800e7f4bafcf5236aaa02cd",
+      "sha256": "055af629c809916908f3ff18d0ee4533c050e3965d55c13e76211cac9f4a27cb"
+    }
+  },
+  "regions": [
+    {
+      "kind": 1,
+      "name": "Lard Lad Donut Works",
+      "xyxy": [
+        3,
+        25,
+        415,
+        417
+      ]
+    },
+    {
+      "kind": 2,
+      "name": "Duff Brewery",
+      "xyxy": [
+        426,
+        8,
+        830,
+        414
+      ]
+    },
+    {
+      "kind": 3,
+      "name": "Krusty Burger Depot",
+      "xyxy": [
+        844,
+        30,
+        1253,
+        416
+      ]
+    },
+    {
+      "kind": 4,
+      "name": "Burns Power Annex",
+      "xyxy": [
+        3,
+        431,
+        416,
+        806
+      ]
+    },
+    {
+      "kind": 5,
+      "name": "Channel 6 Relay",
+      "xyxy": [
+        424,
+        435,
+        828,
+        801
+      ]
+    },
+    {
+      "kind": 6,
+      "name": "Kang & Kodos Landing",
+      "xyxy": [
+        837,
+        436,
+        1253,
+        801
+      ]
+    },
+    {
+      "kind": 7,
+      "name": "Evergreen Terrace",
+      "xyxy": [
+        1,
+        879,
+        426,
+        1224
+      ]
+    },
+    {
+      "kind": 8,
+      "name": "Springfield Grove",
+      "xyxy": [
+        428,
+        864,
+        828,
+        1222
+      ]
+    },
+    {
+      "kind": 9,
+      "name": "Orbiting visitor",
+      "xyxy": [
+        841,
+        882,
+        1244,
+        1189
+      ]
+    }
+  ]
+}

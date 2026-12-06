@@ -1,0 +1,914 @@
+{
+  "assets": {
+    "Airship": {
+      "frame": 3975,
+      "height": 69,
+      "mode": "RGBA",
+      "pixel_sha256": "f21a867abdad70cf0a33f365d59ebbe5d099d18a5d296b561da62dd6df192e1f",
+      "run": "hero",
+      "source": "OBJ 15..25",
+      "width": 61
+    },
+    "Apu": {
+      "frame": 1750,
+      "height": 80,
+      "mode": "RGBA",
+      "pixel_sha256": "f9112a864953b262114c7f4cc24b61c896bfcd218cdc06a593d57eb19e22f28d",
+      "run": "flight",
+      "source": "OBJ 16..36",
+      "width": 106
+    },
+    "Bart": {
+      "frame": 1225,
+      "height": 43,
+      "mode": "RGBA",
+      "pixel_sha256": "66bd78978d69328927412bbe5561a446c7caace6f03211c05a89fae6d5377dc9",
+      "run": "walk",
+      "source": "OBJ 1..12",
+      "width": 15
+    },
+    "BartRun0": {
+      "frame": 1260,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "36cd1d290793865e2164a751e7cf0fdd8a1258b15a4a98b3d665c26d94d4f5ef",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun1": {
+      "frame": 1265,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "4208465e4cd77dcb2152beb3971f77f3a3090465e5125b5452f707288cb21609",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun2": {
+      "frame": 1270,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "06bd7837b62709489e807e27ba7161144fc1ca6b4c99505c7ceefd9b2063520f",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun3": {
+      "frame": 1275,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "2ebf80ad8eb6504b34189ba186b07b60b072ac6784020ced624a66c6e6b0aad6",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun4": {
+      "frame": 1280,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "02e0295e6e7f3479bf79a523b6a525745524be6ee9ed2ca65d8b2860d8fca011",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun5": {
+      "frame": 1285,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "70895d80d03e3cb96e4aaced7cd42f54ab6139082f70036f90616ed1b78b4740",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun6": {
+      "frame": 1290,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "9d5c857ab302ef518416dee253de6bd704ff3b2ae558e40548bb5e3a4d53d25a",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "BartRun7": {
+      "frame": 1295,
+      "height": 44,
+      "mode": "RGBA",
+      "pixel_sha256": "08e074b6796ead57c537e07b193d5769b92203f3b9f6809bfb25f2ad47ca5f59",
+      "run": "street",
+      "source": "OBJ palette selector 0",
+      "width": 19
+    },
+    "Bartman": {
+      "frame": 1500,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "0b3845717b1cc7b042c320dcdd0eeebdf022cfe9c2837ecdd3d72229929a9824",
+      "run": "hero",
+      "source": "Composite [2, 1]",
+      "width": 256
+    },
+    "Bartzilla": {
+      "frame": 1100,
+      "height": 128,
+      "mode": "RGBA",
+      "pixel_sha256": "50a9f1503aeb55655385802fb912814368a90d0b77cf8f181e277749e1307c7d",
+      "run": "city",
+      "source": "BG layer 0",
+      "width": 82
+    },
+    "BartzillaRun0": {
+      "frame": 1100,
+      "height": 128,
+      "mode": "RGBA",
+      "pixel_sha256": "50a9f1503aeb55655385802fb912814368a90d0b77cf8f181e277749e1307c7d",
+      "run": "city",
+      "source": "BG layer 0",
+      "width": 82
+    },
+    "BartzillaRun1": {
+      "frame": 1125,
+      "height": 128,
+      "mode": "RGBA",
+      "pixel_sha256": "e74b0c8192814141096c15f7a03c80a1f073039e966030a54f3cd7d62f150258",
+      "run": "city",
+      "source": "BG layer 0",
+      "width": 82
+    },
+    "BartzillaRun2": {
+      "frame": 1175,
+      "height": 128,
+      "mode": "RGBA",
+      "pixel_sha256": "4b7a28edf75a6e5313cd016f524d08e430801c2d08cb6a19754620d32707e18a",
+      "run": "city",
+      "source": "BG layer 0",
+      "width": 82
+    },
+    "BartzillaRun3": {
+      "frame": 1200,
+      "height": 128,
+      "mode": "RGBA",
+      "pixel_sha256": "2603d44c33fe53a52ce822254e8d1201f1e531ebf1de75668b7614ea5ccc2e34",
+      "run": "city",
+      "source": "BG layer 0",
+      "width": 82
+    },
+    "Basketball": {
+      "frame": 4230,
+      "height": 16,
+      "mode": "RGBA",
+      "pixel_sha256": "801d8ee68c53565afeaff8d78fc5093d2473ece8d9b5cff9f5559def6d7f298a",
+      "run": "west",
+      "source": "OBJ 13..18",
+      "width": 18
+    },
+    "Bedroom": {
+      "frame": 800,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "e38f8d9860c3e929a45c3b9119ae35509df057de8d715003cf870d99049145ae",
+      "run": "street",
+      "source": "Composite [1, 0, 4]",
+      "width": 256
+    },
+    "Blood": {
+      "frame": 1100,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "fe8cfc1ad963f99dda4adff4a7ff98011c254f3554dfe7136b958672d282a21d",
+      "run": "blood",
+      "source": "Composite [3, 2, 1, 0]",
+      "width": 256
+    },
+    "BloodBart": {
+      "frame": 1575,
+      "height": 36,
+      "mode": "RGBA",
+      "pixel_sha256": "977f28414f9b097f2ab6dfe509520b78769e51285bafbd032c14fdc5f54a5bda",
+      "run": "blood",
+      "source": "OBJ palette selector 8",
+      "width": 61
+    },
+    "BloodBartRun0": {
+      "frame": 1575,
+      "height": 36,
+      "mode": "RGBA",
+      "pixel_sha256": "977f28414f9b097f2ab6dfe509520b78769e51285bafbd032c14fdc5f54a5bda",
+      "run": "blood",
+      "source": "OBJ palette selector 8",
+      "width": 61
+    },
+    "BloodBartRun1": {
+      "frame": 1600,
+      "height": 36,
+      "mode": "RGBA",
+      "pixel_sha256": "0e910c167786f7864d3f0aaeb52404ac69b97c580265959792e39a8a76927ff7",
+      "run": "blood",
+      "source": "OBJ palette selector 8",
+      "width": 61
+    },
+    "BloodBartRun2": {
+      "frame": 1625,
+      "height": 36,
+      "mode": "RGBA",
+      "pixel_sha256": "2679bf714acb2425e014bbdd94b4edbe28a62cc910c2bad1436ba574e1b05690",
+      "run": "blood",
+      "source": "OBJ palette selector 8",
+      "width": 61
+    },
+    "BloodBartRun3": {
+      "frame": 1650,
+      "height": 36,
+      "mode": "RGBA",
+      "pixel_sha256": "57bcec82f06927a9bbe116a39abb56ed3a06876f38dfeb5ca6a3332ee000a674",
+      "run": "blood",
+      "source": "OBJ palette selector 8",
+      "width": 61
+    },
+    "BlueZ": {
+      "frame": 1250,
+      "height": 5,
+      "mode": "RGBA",
+      "pixel_sha256": "f6088eb06d8d584d06bd7ad0237074de6c9a95622fba5a1251bdcdbd19bfa325",
+      "run": "walk",
+      "source": "OBJ 0..0",
+      "width": 6
+    },
+    "Boss": {
+      "frame": 4525,
+      "height": 72,
+      "mode": "RGBA",
+      "pixel_sha256": "19090c8397caccb95fa1b736c50f3ee48f90fddf4945636033fec0c9c2bb53eb",
+      "run": "hero",
+      "source": "OBJ 41..63",
+      "width": 100
+    },
+    "Building": {
+      "frame": 1100,
+      "height": 103,
+      "mode": "RGBA",
+      "pixel_sha256": "0bbe8ece40ba25912219e919001b0ad7eba797d6f3daa684362b7961644198ca",
+      "run": "city",
+      "source": "BG 2 crop (0, 0, 30, 104)",
+      "width": 26
+    },
+    "Cat": {
+      "frame": 1875,
+      "height": 78,
+      "mode": "RGBA",
+      "pixel_sha256": "780f4471eac933e28377c209437bef03d440e5f3e0b72546b63a300658ce0dd0",
+      "run": "hall",
+      "source": "OBJ 12..29",
+      "width": 64
+    },
+    "City": {
+      "frame": 1100,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "b6863d7850318e16bd6ba99bd29621242fd2ec820ce0dea3cc9c90ccd2aa34d4",
+      "run": "city",
+      "source": "Composite [3, 2, 1]",
+      "width": 256
+    },
+    "Debris": {
+      "frame": 2175,
+      "height": 23,
+      "mode": "RGBA",
+      "pixel_sha256": "599cf9c614b61fb0c148f9d1af4ebc171c6368af667f38d416cd5e6263ac5132",
+      "run": "tower",
+      "source": "OBJ 0..8",
+      "width": 24
+    },
+    "Door": {
+      "frame": 1350,
+      "height": 129,
+      "mode": "RGBA",
+      "pixel_sha256": "d8af821334cb4de8bd50f63c8285cf82bd77101d67ce3d6229a27fa67d3ba7ca",
+      "run": "itchy",
+      "source": "BG 2 crop (8, 22, 64, 151)",
+      "width": 56
+    },
+    "Egg": {
+      "frame": 1175,
+      "height": 21,
+      "mode": "RGBA",
+      "pixel_sha256": "a1a722b6e475f9deeb7857f4448a2097a4eded54424c149573ac7baae33c3fde",
+      "run": "temple",
+      "source": "OBJ 16..21",
+      "width": 15
+    },
+    "FairyLisa": {
+      "frame": 7350,
+      "height": 40,
+      "mode": "RGBA",
+      "pixel_sha256": "14fd9a06535a271849f805924fe164c2af8283f5c35963969541a65d1211391a",
+      "run": "west",
+      "source": "OBJ 17..36",
+      "width": 43
+    },
+    "Family": {
+      "frame": 1500,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "2b2bdb0b237beb448174b65f693b280dac13d9b028b5a2b7ed6dc7d745fb0c7e",
+      "run": "ending",
+      "source": "Composite [0, 4]",
+      "width": 256
+    },
+    "FloorTile": {
+      "frame": 1175,
+      "height": 72,
+      "mode": "RGBA",
+      "pixel_sha256": "77230aa4ded58267b7177963f9f7d54c22f9735919e634d0c2db755d5761d49f",
+      "run": "temple",
+      "source": "BG 2 crop (80, 151, 136, 224)",
+      "width": 56
+    },
+    "Frog": {
+      "frame": 7530,
+      "height": 18,
+      "mode": "RGBA",
+      "pixel_sha256": "a8ceb5bc2844cf2bbead47ba7b0e07fe2dbceb83b4f19509b2004e19ec6cdec2",
+      "run": "west",
+      "source": "OBJ 5..12",
+      "width": 20
+    },
+    "Germ": {
+      "frame": 1200,
+      "height": 38,
+      "mode": "RGBA",
+      "pixel_sha256": "d98ecba3df95a1a51ae6dce597ca7436d88a671ee56b81f0ce889c0e31df80b7",
+      "run": "blood",
+      "source": "Also named Virus",
+      "width": 36
+    },
+    "GreenRival": {
+      "frame": 6000,
+      "height": 22,
+      "mode": "RGBA",
+      "pixel_sha256": "4ce260542115a6fa323ec38e9bef68431861250390dc83bef1788e512fc4fc4c",
+      "run": "west",
+      "source": "OBJ 6..14",
+      "width": 19
+    },
+    "HUD": {
+      "frame": 1360,
+      "height": 30,
+      "mode": "RGBA",
+      "pixel_sha256": "dff91b7ff8fdf90cf17f1b7e2a05e7383e7605509405dc6772d2585c16b328df",
+      "run": "street",
+      "source": "BG 1",
+      "width": 151
+    },
+    "Hazard": {
+      "frame": 3375,
+      "height": 80,
+      "mode": "RGBA",
+      "pixel_sha256": "b6f7d681e1d75fee657886593e6b7b9131417de17d5706e35c53b5e728ae05b7",
+      "run": "hero",
+      "source": "OBJ 15..28",
+      "width": 64
+    },
+    "Helicopter": {
+      "frame": 1200,
+      "height": 23,
+      "mode": "RGBA",
+      "pixel_sha256": "bdf94c8c0644408eb72ab7c60e46f5bb38060a2e094b0e408c2b63333c2a7e25",
+      "run": "city",
+      "source": "Also named Rotor",
+      "width": 47
+    },
+    "HeroBart": {
+      "frame": 1900,
+      "height": 37,
+      "mode": "RGBA",
+      "pixel_sha256": "bd21d76786dde2791902150eab8a29161d00032a277048a98a5e0559e2b047a9",
+      "run": "hero",
+      "source": "OBJ palette selector 0",
+      "width": 46
+    },
+    "HeroBartRun0": {
+      "frame": 1900,
+      "height": 37,
+      "mode": "RGBA",
+      "pixel_sha256": "bd21d76786dde2791902150eab8a29161d00032a277048a98a5e0559e2b047a9",
+      "run": "hero",
+      "source": "OBJ palette selector 0",
+      "width": 46
+    },
+    "HeroBartRun1": {
+      "frame": 1925,
+      "height": 37,
+      "mode": "RGBA",
+      "pixel_sha256": "c6ca6a83450ab02b25a1201983e97451349fe082deb2690aa06d2908ebb82071",
+      "run": "hero",
+      "source": "OBJ palette selector 0",
+      "width": 46
+    },
+    "HeroBartRun2": {
+      "frame": 1950,
+      "height": 37,
+      "mode": "RGBA",
+      "pixel_sha256": "31d70a6c4ae0dc18dcdd24b88677a4c48e7f5e893f784ba4cbb94083ea0d62df",
+      "run": "hero",
+      "source": "OBJ palette selector 0",
+      "width": 46
+    },
+    "HeroBartRun3": {
+      "frame": 1975,
+      "height": 37,
+      "mode": "RGBA",
+      "pixel_sha256": "7a5dbe8c986a9f4f03d6ff07176cd7d8ed1fb43991239cf54f4338c88e1db474",
+      "run": "hero",
+      "source": "OBJ palette selector 0",
+      "width": 46
+    },
+    "Hit": {
+      "frame": 1300,
+      "height": 16,
+      "mode": "RGBA",
+      "pixel_sha256": "5f7a1cdc23901c7a8d7416be6eb1ba172ca4eb34a890399cd7aced777f36fc0f",
+      "run": "city",
+      "source": "OBJ 0..7",
+      "width": 20
+    },
+    "Homework": {
+      "frame": 1100,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "a5314573dbf545def1b96a7fa4c5696a9981fc48940786aa213c5e7318a68678",
+      "run": "ending",
+      "source": "Composite [3, 2]",
+      "width": 256
+    },
+    "Imp": {
+      "frame": 2050,
+      "height": 48,
+      "mode": "RGBA",
+      "pixel_sha256": "c6196dd89d60d94ceda539231dd383127cf4042dbbc246459ac69e3945c42813",
+      "run": "temple",
+      "source": "OBJ 18..49",
+      "width": 59
+    },
+    "Itchy": {
+      "frame": 1350,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "5d6335876e75e5c0cfdb9f4d2a0c8a19bfa5f60b92ba44b727966ba0f88cd633",
+      "run": "itchy",
+      "source": "Composite [2]",
+      "width": 256
+    },
+    "Itchy2": {
+      "frame": 1200,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "a9d91c211a3498478c9a0f8e4ba4b9556499b498d552f046a78060c0458e3bd6",
+      "run": "piano",
+      "source": "Composite [2, 1]",
+      "width": 256
+    },
+    "ItchyBart": {
+      "frame": 1350,
+      "height": 56,
+      "mode": "RGBA",
+      "pixel_sha256": "7f376f0c223077cc1b1c2ab6b242fd9f68be92e363b4cc3258452d815a96e44b",
+      "run": "itchy",
+      "source": "OBJ 21..27",
+      "width": 18
+    },
+    "ItchyBartRun0": {
+      "frame": 1314,
+      "height": 59,
+      "mode": "RGBA",
+      "pixel_sha256": "e2649286aa4370bf25d7325b0a1ea8eba31298b0fed9c9670aed7bf995744c3f",
+      "run": "hall",
+      "source": "OBJ palette selector 0",
+      "width": 38
+    },
+    "ItchyBartRun1": {
+      "frame": 1323,
+      "height": 59,
+      "mode": "RGBA",
+      "pixel_sha256": "dee97117b082a00bf24a5863b2290f48f5dcfb43b1afd4b435beda796ec2e36e",
+      "run": "hall",
+      "source": "OBJ palette selector 0",
+      "width": 38
+    },
+    "ItchyBartRun2": {
+      "frame": 1335,
+      "height": 59,
+      "mode": "RGBA",
+      "pixel_sha256": "b541b1e9b3f36c2180e47f21339934ff5ae56d88a2464ff8b22e92325db17922",
+      "run": "hall",
+      "source": "OBJ palette selector 0",
+      "width": 38
+    },
+    "ItchyBartRun3": {
+      "frame": 1341,
+      "height": 59,
+      "mode": "RGBA",
+      "pixel_sha256": "3be5152f8d4f7c30771436dd6021b0740e680657324ebf662bd1673e24182e80",
+      "run": "hall",
+      "source": "OBJ palette selector 0",
+      "width": 38
+    },
+    "ItchyMouse": {
+      "frame": 1350,
+      "height": 45,
+      "mode": "RGBA",
+      "pixel_sha256": "ffbcc7af530a81f9adb8290835b720529bbe1e1a021018ca6bb0c2d2d9ff2912",
+      "run": "itchy",
+      "source": "Also named Mouse",
+      "width": 47
+    },
+    "Life": {
+      "frame": 1350,
+      "height": 16,
+      "mode": "RGBA",
+      "pixel_sha256": "92add5418bf2e15ad0e0575b61f0e72988f8d733de1979cc1eff2024eaf17c24",
+      "run": "itchy",
+      "source": "OBJ 4..4",
+      "width": 16
+    },
+    "Logo": {
+      "frame": 400,
+      "height": 45,
+      "mode": "RGBA",
+      "pixel_sha256": "389c9b6daa8b235a3618eb6e093cee4493219f0f2ee4ae1c8c82807d86837123",
+      "run": "street",
+      "source": "BG 2, alpha from color zero",
+      "width": 99
+    },
+    "Mailbox": {
+      "frame": 1350,
+      "height": 32,
+      "mode": "RGBA",
+      "pixel_sha256": "afb912cec52385220c37d73b4b2ff131a6c7713fdd6fe3cfbd58d57b5a955333",
+      "run": "walk",
+      "source": "OBJ 13..18",
+      "width": 15
+    },
+    "Mouse": {
+      "frame": 1350,
+      "height": 45,
+      "mode": "RGBA",
+      "pixel_sha256": "ffbcc7af530a81f9adb8290835b720529bbe1e1a021018ca6bb0c2d2d9ff2912",
+      "run": "itchy",
+      "source": "OBJ 12..20",
+      "width": 47
+    },
+    "Night": {
+      "frame": 1100,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "b80bae3572ffbafa827dd6314bf43264b2d5813eeeaaa2084775d67159936c22",
+      "run": "sleep",
+      "source": "Composite [1, 0, 4]",
+      "width": 256
+    },
+    "Page": {
+      "frame": 1825,
+      "height": 11,
+      "mode": "RGBA",
+      "pixel_sha256": "39f9c10554d2373331710cdf85f90e70cd3e82b661437230bdade2060ecb5855",
+      "run": "walk",
+      "source": "OBJ 1..4",
+      "width": 15
+    },
+    "PageFlutter0": {
+      "frame": 1775,
+      "height": 17,
+      "mode": "RGBA",
+      "pixel_sha256": "c0b0fa089ab5e2ae10d16517604180a154677582fdc9d19cb2c4398b668c24fe",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 13
+    },
+    "PageFlutter1": {
+      "frame": 1800,
+      "height": 12,
+      "mode": "RGBA",
+      "pixel_sha256": "eaee4c9721bff96a4b3c49c1ec8344dcbd2af01acff2fe77abf99a35afdfe7c5",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 15
+    },
+    "PageFlutter2": {
+      "frame": 1825,
+      "height": 11,
+      "mode": "RGBA",
+      "pixel_sha256": "39f9c10554d2373331710cdf85f90e70cd3e82b661437230bdade2060ecb5855",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 15
+    },
+    "PageFlutter3": {
+      "frame": 1850,
+      "height": 10,
+      "mode": "RGBA",
+      "pixel_sha256": "1117cdb8d88b65c00de9d9e7121be055ab8cc60b60f20029562738cf7a648e60",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 17
+    },
+    "PageFlutter4": {
+      "frame": 1875,
+      "height": 11,
+      "mode": "RGBA",
+      "pixel_sha256": "b022b6f7855bb8bd03982560ffe011f1394ba2d1d93888ac324abf7daf973a26",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 14
+    },
+    "PageFlutter5": {
+      "frame": 1925,
+      "height": 13,
+      "mode": "RGBA",
+      "pixel_sha256": "a949530332d347b57cbff17e6fc2824058f063eb3dd95bbfcc46ec8ae894b254",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 12
+    },
+    "PageFlutter6": {
+      "frame": 1950,
+      "height": 12,
+      "mode": "RGBA",
+      "pixel_sha256": "0f3ffe9b6c5fc7919e8627cbae206ec49a32f9723878816105c2e48483b65179",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 17
+    },
+    "PageFlutter7": {
+      "frame": 1975,
+      "height": 15,
+      "mode": "RGBA",
+      "pixel_sha256": "67b927ff7bc9d8ce2efa956c91d2b44eb3ed8e2c383cde41e481e42bf33d43b7",
+      "run": "walk",
+      "source": "OBJ palette selector 14",
+      "width": 9
+    },
+    "Paper": {
+      "frame": 1825,
+      "height": 11,
+      "mode": "RGBA",
+      "pixel_sha256": "39f9c10554d2373331710cdf85f90e70cd3e82b661437230bdade2060ecb5855",
+      "run": "walk",
+      "source": "Also named Page",
+      "width": 15
+    },
+    "Plane": {
+      "frame": 3100,
+      "height": 20,
+      "mode": "RGBA",
+      "pixel_sha256": "a05fabeb43272d234b8d0961292c20a813847f8e111023f5965164dc778785e0",
+      "run": "city",
+      "source": "OBJ 0..15",
+      "width": 62
+    },
+    "Projectile": {
+      "frame": 2050,
+      "height": 32,
+      "mode": "RGBA",
+      "pixel_sha256": "27a03cf9d6efdcc0f70e8f07dbb317cb373bcb9b6f60576fb04a65c01ad4636f",
+      "run": "hero",
+      "source": "OBJ 15..16",
+      "width": 7
+    },
+    "Radar": {
+      "frame": 1350,
+      "height": 31,
+      "mode": "RGBA",
+      "pixel_sha256": "181621ee22634cc6678e6e791a7bb60504dbde023b1b79cdce092722e56c356e",
+      "run": "itchy",
+      "source": "OBJ 0..3",
+      "width": 31
+    },
+    "Rotor": {
+      "frame": 1200,
+      "height": 23,
+      "mode": "RGBA",
+      "pixel_sha256": "bdf94c8c0644408eb72ab7c60e46f5bb38060a2e094b0e408c2b63333c2a7e25",
+      "run": "city",
+      "source": "OBJ 0..16",
+      "width": 47
+    },
+    "Shadow": {
+      "frame": 4230,
+      "height": 11,
+      "mode": "RGBA",
+      "pixel_sha256": "3a0aaf472d433a4b24d6a023288ba9691bb579c170979e483b9965ee9fa3f4e0",
+      "run": "west",
+      "source": "OBJ 19..24",
+      "width": 19
+    },
+    "Shield": {
+      "frame": 1425,
+      "height": 32,
+      "mode": "RGBA",
+      "pixel_sha256": "2e2c0318a22653d82319d34b8771dffbe28e804ff2972a96171745091aa0355c",
+      "run": "flight",
+      "source": "OBJ 31..34",
+      "width": 32
+    },
+    "Street": {
+      "frame": 1360,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "165e59318d5bcb7e16092f05f441a53c7dbb44022c866a70fae73463ffb4c728",
+      "run": "street",
+      "source": "BG 3,2,0 with WRAM scanline color and scroll tables",
+      "width": 256
+    },
+    "Tank": {
+      "frame": 1600,
+      "height": 29,
+      "mode": "RGBA",
+      "pixel_sha256": "c48e79161035be0dcd31ec32e8aa9fef6a59bf000eecdbc259f4368e04afe63c",
+      "run": "city",
+      "source": "OBJ 17..35",
+      "width": 42
+    },
+    "Television": {
+      "frame": 2975,
+      "height": 30,
+      "mode": "RGBA",
+      "pixel_sha256": "a6f310307d5059101d3ebe4cddf56097119cd6362be7f617ff1468480037e08d",
+      "run": "tower",
+      "source": "OBJ 0..9",
+      "width": 24
+    },
+    "Temple": {
+      "frame": 1175,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "5f71ba5a52065588071b05fdb19dfea7eb434ffa96cb8f9356e0c57d4230cac7",
+      "run": "temple",
+      "source": "Composite [3, 2, 1, 0]",
+      "width": 256
+    },
+    "Temple2": {
+      "frame": 1175,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "a072f18fc50ef6698e89578eff7d7c93e326c5d32d27a1cbc338651bd047d0e5",
+      "run": "templeB",
+      "source": "Composite [3, 2, 1, 0]",
+      "width": 256
+    },
+    "TempleBart": {
+      "frame": 1175,
+      "height": 47,
+      "mode": "RGBA",
+      "pixel_sha256": "f922cf951b0a12e439560052953d6cf9982e4bad0c8e27126406d07ae8dbf39c",
+      "run": "temple",
+      "source": "OBJ palette selector 2",
+      "width": 22
+    },
+    "TempleBartRun0": {
+      "frame": 1175,
+      "height": 47,
+      "mode": "RGBA",
+      "pixel_sha256": "f922cf951b0a12e439560052953d6cf9982e4bad0c8e27126406d07ae8dbf39c",
+      "run": "temple",
+      "source": "OBJ palette selector 2",
+      "width": 22
+    },
+    "TempleBartRun1": {
+      "frame": 1200,
+      "height": 47,
+      "mode": "RGBA",
+      "pixel_sha256": "b8c568459e437fb27982b4cb9a42e573eaa6e46f6de1471e8b9ce6c3a921cd6a",
+      "run": "temple",
+      "source": "OBJ palette selector 2",
+      "width": 22
+    },
+    "TempleBartRun2": {
+      "frame": 1225,
+      "height": 47,
+      "mode": "RGBA",
+      "pixel_sha256": "d0ea27bc6383a083bae9c8421498bce6e9b2cb7605360288451c9612a17859b4",
+      "run": "temple",
+      "source": "OBJ palette selector 2",
+      "width": 22
+    },
+    "TempleBartRun3": {
+      "frame": 1250,
+      "height": 47,
+      "mode": "RGBA",
+      "pixel_sha256": "d0ea27bc6383a083bae9c8421498bce6e9b2cb7605360288451c9612a17859b4",
+      "run": "temple",
+      "source": "OBJ palette selector 2",
+      "width": 22
+    },
+    "Title": {
+      "frame": 560,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "18ef468cc302b42928ce81f415db00e726f1c5e37777f31a4c763c3202b658c3",
+      "run": "street",
+      "source": "Composite [0]",
+      "width": 256
+    },
+    "Tool": {
+      "frame": 1425,
+      "height": 27,
+      "mode": "RGBA",
+      "pixel_sha256": "d1739f7228ee2f0516114dc27d9b26bdc49aa5c822e4884e974ccec3db9ade11",
+      "run": "hall",
+      "source": "OBJ 30..32",
+      "width": 26
+    },
+    "Tower": {
+      "frame": 1100,
+      "height": 224,
+      "mode": "RGB",
+      "pixel_sha256": "ca0ccd142840ebd521510a7d4b134675dcb8f0238866649109a1ecb167d21a8a",
+      "run": "tower",
+      "source": "Composite [2, 1]",
+      "width": 256
+    },
+    "TowerBart": {
+      "frame": 1150,
+      "height": 77,
+      "mode": "RGBA",
+      "pixel_sha256": "262e8c98817017bc141b0e8737b1d067432b00763f180280244d945427d570bf",
+      "run": "tower",
+      "source": "OBJ palette selector 2",
+      "width": 44
+    },
+    "TowerBartRun0": {
+      "frame": 1150,
+      "height": 77,
+      "mode": "RGBA",
+      "pixel_sha256": "262e8c98817017bc141b0e8737b1d067432b00763f180280244d945427d570bf",
+      "run": "tower",
+      "source": "OBJ palette selector 2",
+      "width": 44
+    },
+    "TowerBartRun1": {
+      "frame": 1175,
+      "height": 77,
+      "mode": "RGBA",
+      "pixel_sha256": "8c75e7533075a5594325359bad775b5acc4c632ff74f63b27fd82b1c18a43d09",
+      "run": "tower",
+      "source": "OBJ palette selector 2",
+      "width": 44
+    },
+    "TowerBartRun2": {
+      "frame": 1200,
+      "height": 77,
+      "mode": "RGBA",
+      "pixel_sha256": "7e896a0b0ab570915573a0bced6f6c4b83acda9cde13412c830f57671131bdd7",
+      "run": "tower",
+      "source": "OBJ palette selector 2",
+      "width": 44
+    },
+    "TowerBartRun3": {
+      "frame": 1375,
+      "height": 77,
+      "mode": "RGBA",
+      "pixel_sha256": "a1ad41611bd45bbdac1419646315d38e86e133e2ec77e71052303527467688e4",
+      "run": "tower",
+      "source": "OBJ palette selector 2",
+      "width": 44
+    },
+    "Vacuum": {
+      "frame": 1275,
+      "height": 81,
+      "mode": "RGBA",
+      "pixel_sha256": "a378b3237a54268848e14d9da6a41de47bf31c1371c40f18b16fc7014ed5650b",
+      "run": "piano",
+      "source": "OBJ 12..24",
+      "width": 56
+    },
+    "Virus": {
+      "frame": 1200,
+      "height": 38,
+      "mode": "RGBA",
+      "pixel_sha256": "d98ecba3df95a1a51ae6dce597ca7436d88a671ee56b81f0ce889c0e31df80b7",
+      "run": "blood",
+      "source": "OBJ 23..42",
+      "width": 36
+    },
+    "White": {
+      "frame": null,
+      "height": 2,
+      "mode": "RGB",
+      "pixel_sha256": "8688d249e9d047b4fc2fb89ce05afe9ec89252ffccdd969de6eef260dd7ffb21",
+      "run": null,
+      "source": "Generated solid utility texture for UE materials",
+      "width": 2
+    },
+    "Window": {
+      "frame": 1475,
+      "height": 32,
+      "mode": "RGBA",
+      "pixel_sha256": "4f2effc9a2436a43837711a26f89e549d97b824017d233c78a919196b343934c",
+      "run": "tower",
+      "source": "OBJ 53..60",
+      "width": 16
+    }
+  },
+  "source_sha256": "f0d98e9061d0f6a193bb856de8a592f336dada97c41966e8d03119ba97465413"
+}

@@ -1,0 +1,23 @@
+{
+  "source": "Newly generated illustrated world map for this expansion. Level previews, portraits and animated pages use the existing adventure sprites.",
+  "assets": {
+    "DreamAtlas": {
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "pixel_sha256": "a5be2ff9330ecbc2b746d4b8405709c7e62a4affece1710aeecd36836323ab9d",
+      "sha256": "436f798116197e49d8a9a01ffcaaf036283531587f5957fe43bc8ed972946279"
+    }
+  },
+  "landmarks": [
+    "Suburban street",
+    "Observatory",
+    "Downtown",
+    "Radio tower",
+    "Red spring",
+    "Jungle pyramid",
+    "Lava temple",
+    "Film studio",
+    "Television"
+  ]
+}
