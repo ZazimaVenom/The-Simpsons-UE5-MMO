@@ -7,6 +7,8 @@ Bart’s got eight pages of homework to find. You've got an entire town to run!
 
 The Simpsons UE5 is a fan-made multiplayer strategy MMO developed in Unreal Engine 5.8, bringing together the nostalgic arcade adventures of The Simpsons: Bart’s Nightmare and the addictive base-building gameplay of classic Facebook-era strategy games.
 
+[The-Simpsons-NXT-Showcase.pdf](https://github.com/user-attachments/files/36052910/The-Simpsons-NXT-Showcase.pdf)
+
 ## Screenshots
 
 <img width="3840" height="2160" alt="Invading" src="https://github.com/user-attachments/assets/ffadf9d0-f42c-4c6e-a484-ed3ec32067b3" />
