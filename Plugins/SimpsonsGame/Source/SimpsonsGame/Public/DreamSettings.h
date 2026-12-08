@@ -3,7 +3,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "DreamSettings.generated.h"
 
-UCLASS(Config=Game, DefaultConfig, meta=(DisplayName="The Simpsons UE5"))
+UCLASS(Config=Game, DefaultConfig, meta=(DisplayName="The Simpsons NXT"))
 class SIMPSONSGAME_API UDreamSettings final : public UDeveloperSettings
 {
     GENERATED_BODY()
@@ -35,6 +35,34 @@ public:
     int32 PlanetProtectionSeconds = 180;
     UPROPERTY(Config, EditAnywhere, Category="Planet", meta=(ClampMin=1,ClampMax=600))
     int32 PlanetBotSeconds = 2;
+    UPROPERTY(Config, EditAnywhere, Category="Krustyland")
+    bool bEnableMidway = true;
+    // How long to wait before offering a new batch of bots a free game.
+    UPROPERTY(Config, EditAnywhere, Category="Krustyland", meta=(ClampMin=1,ClampMax=300))
+    int32 MidwayBotSeconds = 3;
+    // Set to zero to reserve the midway for players.
+    UPROPERTY(Config, EditAnywhere, Category="Krustyland", meta=(ClampMin=0,ClampMax=32))
+    int32 MidwayBotBatch = 4;
+    UPROPERTY(Config, EditAnywhere, Category="Krustyland", meta=(ClampMin=5,ClampMax=20))
+    int32 MidwaySnapshotHz = 10;
+    UPROPERTY(Config, EditAnywhere, Category="Springfield After Dark")
+    bool bEnableAfterDark = true;
+    // Delay between batches of new challengers from the existing bot pool.
+    UPROPERTY(Config, EditAnywhere, Category="Springfield After Dark", meta=(ClampMin=1,ClampMax=300))
+    int32 NightBotSeconds = 5;
+    // Zero reserves After Dark for human players.
+    UPROPERTY(Config, EditAnywhere, Category="Springfield After Dark", meta=(ClampMin=0,ClampMax=32))
+    int32 NightBotBatch = 2;
+    // Only public frames are sampled. Scoring always runs at 20 Hz.
+    UPROPERTY(Config, EditAnywhere, Category="Springfield After Dark", meta=(ClampMin=5,ClampMax=20))
+    int32 NightSnapshotHz = 12;
+    UPROPERTY(Config, EditAnywhere, Category="Family Road Trip")
+    bool bEnableFamilyTrip = true;
+    UPROPERTY(Config, EditAnywhere, Category="Family Road Trip", meta=(ClampMin=5,ClampMax=20))
+    int32 FamilySnapshotHz = 12;
+    // Maximum concurrent family runners drawn from the existing bot population.
+    UPROPERTY(Config, EditAnywhere, Category="Family Road Trip", meta=(ClampMin=0,ClampMax=128))
+    int32 FamilyBotCount = 20;
     // The public or LAN destination clients dial. Listen hosts bind local interfaces.
     UPROPERTY(Config, EditAnywhere, Category="Network")
     FString ServerAddress = TEXT("127.0.0.1");
@@ -64,6 +92,9 @@ public:
     float BattleTimeout = 180.f;
     UPROPERTY(Config, EditAnywhere, Category="Dreams")
     bool bEnableReplay = true;
+    // Use scrolling panoramas and individual cartoon rooms. Turn off to show compact, still HD scenes.
+    UPROPERTY(Config, EditAnywhere, Category="Dreams", meta=(DisplayName="Panoramas and individual dream rooms"))
+    bool bRemasteredBackgrounds = true;
     // Time to read a side-level result before returning home. Set zero to wait for input.
     UPROPERTY(Config, EditAnywhere, Category="Dreams", meta=(ClampMin=0,ClampMax=120))
     int32 ReturnToTownSeconds = 10;
@@ -71,4 +102,14 @@ public:
     float MusicVolume = 0.55f;
     UPROPERTY(Config, EditAnywhere, Category="Audio", meta=(ClampMin=0,ClampMax=1))
     float EffectsVolume = 0.70f;
+    // Prefer licensed TV recordings supplied by the project owner. Missing cues fall back individually.
+    UPROPERTY(Config, EditAnywhere, Category="Audio", meta=(DisplayName="Use Broadcast Audio Pack"))
+    bool bUseBroadcastAudio = false;
+    UPROPERTY(Config, EditAnywhere, Category="Audio", meta=(ClampMin=0,ClampMax=1))
+    float VoiceVolume = 0.85f;
+    // Use the original game music on the opening screen instead of the NXT score.
+    UPROPERTY(Config, EditAnywhere, Category="Audio")
+    bool bClassicMenuMusic = false;
+    UPROPERTY(Config, EditAnywhere, Category="Presentation")
+    bool bAnimateMenu = true;
 };

@@ -60,6 +60,7 @@ struct Host: ADreamWorldMode {
         for(int i=0;i<ticks;++i){
             FPlatformTime::now+=.1;
             TickRaids(.1f);
+            TickMidway(.1f);
         }
     }
     void Finish(int id){
@@ -77,6 +78,93 @@ State Snapshot(FDreamSeat& s) {
     DreamTown::Fields(s.Town,[&](int& n){out.push_back(n);});
     return out;
 }
+void TestCrewTown(){
+    using namespace DreamTown;
+    Host h(0,2);
+    auto& a=h[20001]; auto& b=h[20002];
+    a.Town.cash=8000; a.Town.donuts=200; b.Town.donuts=200;
+    h.Scout(a,0);h.Scout(b,0);
+    auto& pc=*a.Owner.Get();
+    auto& rival=*b.Owner.Get();
+    // A starter house can buy land. Only the observed tier can be paid
+    // for, even if a duplicate request arrives after the throttle expires.
+    for (int step=0;step<MaxExpansion;++step){
+        const int price=LandCost(step);
+        const int funds=b.Town.donuts;
+        FPlatformTime::now+=.5;
+        rival.ServerShop(LandItem,step,0,0);
+        assert(b.Town.expansion==step+1 && b.Town.donuts==funds-price);
+        assert(rival.Town.expansion==step+1 && h.db.towns.at(b.Name).expansion==step+1);
+        const auto after=Snapshot(b);
+        FPlatformTime::now+=.5;
+        rival.ServerShop(LandItem,step,0,0);
+        assert(Snapshot(b)==after);
+    }
+    h.Cmd(b,3,12,63,0,1,1);
+    assert(HQ(b.Town)==63 && HQ(rival.Town)==63);
+    auto before=Snapshot(a);
+    h.Cmd(a,1,63,6,0,0,0);
+    assert(Snapshot(a)==before); // same number still unowned in the attacker's 5x5 town
+    int lot=0;
+    for(int kind:{4,6,7,8,5}){
+        h.Cmd(a,1,lot,kind,0,0,0);
+        assert(a.Town.kind[lot]==kind && pc.Town.kind[lot]==kind);
+        ++lot;
+    }
+    for(int role=LegacyRoles;role<Roles;++role){
+        const int cash=a.Town.cash, donuts=a.Town.donuts;
+        h.Cmd(a,5,0,role,0,0,0);
+        assert(a.Town.cash==cash-TrainCost(role) && a.Town.donuts==donuts-TrainDonuts(role));
+        assert(pc.Town.training[role]==TrainTime(a.Town,role));
+        assert(h.db.towns.at(a.Name).training[role]==a.Town.training[role]);
+        before=Snapshot(a);
+        h.Cmd(a,5,0,role,0,0,0);
+        assert(Snapshot(a)==before);
+    }
+    h.Scout(b,a.Run.id);
+    assert(rival.RivalId==a.Run.id && !rival.RivalTown.cash);
+    for(int timer:rival.RivalTown.training) assert(!timer);
+    before=Snapshot(b);
+    h.Cmd(b,RetireOp,3,0,0,0,0);
+    assert(Snapshot(b)==before); // never dismiss staff while visiting a neighbour
+    FPlatformTime::now+=26.;
+    h.TickTowns(FPlatformTime::now);
+    assert(CrewDiversity(a.Town)==Roles && CrewDiversity(pc.Town)==Roles);
+    assert(CrewDiversity(rival.RivalTown)==Roles && CrewBonus(a.Town)==15);
+    for(int role=LegacyRoles;role<Roles;++role)
+        assert(pc.Town.crew[role]==1 && !pc.Town.training[role]);
+    h.Scout(b,0);
+    FPlatformTime::now+=1;
+    pc.TownAct(RetireOp,pc.Town.crew[0],0);
+    assert(a.Town.crew[0]==2 && pc.Town.crew[0]==2 && h.db.towns.at(a.Name).crew[0]==2);
+    before=Snapshot(a);
+    h.Cmd(a,RetireOp,3,0,0,0,0);
+    h.Cmd(a,RetireOp,1,Roles,0,0,0);
+    assert(Snapshot(a)==before);
+    const int id=h.Begin(a,b);
+    assert(pc.Raid.hq==63 && DreamRaid::GateCount(pc.Raid)==32 && pc.Raid.expansion==3);
+    const auto locked=Snapshot(a);
+    h.Cmd(a,RetireOp,2,0,0,0,0);
+    assert(Snapshot(a)==locked);
+    h.Order(a,id,1,9,32);
+    assert(!h.Battles.FindChecked(id).State.sent);
+    h.Advance(2);
+    for (int role=LegacyRoles;role<Roles;++role){
+        constexpr EKeys::Key input[]={EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
+        pc.key=input[role-LegacyRoles];pc.PlayerTick(1.f/30.f);pc.key=EKeys::None;
+        assert(pc.RaidRole==role);pc.RaidAmount=1;
+        pc.DeployRaid(31);
+        h.Advance(2);
+        assert(pc.Raid.deployed[role]==1 && pc.Raid.units[role-LegacyRoles].role==role);
+        assert(rival.Raid.deployed[role]==1);
+    }
+    pc.FocusRaid(63);h.Advance(2);
+    assert(pc.Raid.focus==63 && rival.Raid.focus==63);
+    pc.RetreatRaid();h.Finish(id);
+    assert(pc.Raid.phase==DreamRaid::Retreat && pc.RaidRP==-17 && rival.RaidRP==17);
+    assert(Valid(a.Town) && Valid(b.Town) && HQ(b.Town)==63);
+    std::puts("PASS ten role owner/scout snapshots, purchases through 8x8, stale retirement, last gate and rally on lot 64.");
+}
 void TestInvalidAndStale();
 void TestMatches();
 void TestRaces();
@@ -87,7 +175,7 @@ void TestDelivery();
 void TestIdle();
 void TestDirectoryRPC();
 int main(){
-    TestInvalidAndStale(); TestMatches(); TestCountdown(); TestRaces(); TestBots(); TestDirectoryRPC(); TestDisconnect(); TestDelivery(); TestIdle();
+    TestCrewTown(); TestInvalidAndStale(); TestMatches(); TestCountdown(); TestRaces(); TestBots(); TestDirectoryRPC(); TestDisconnect(); TestDelivery(); TestIdle();
     std::puts("PASS town authority methods in memory. UE replication, sockets and disk I/O were not run.");
 }
 """
@@ -259,6 +347,8 @@ void TestMatches(){
         assert(!a.RaidId && !b.RaidId && !a.bAttacking && !b.bAttacking);
         assert(a.Run.rp==1000+delta && b.Run.rp==1000-delta);
         assert(a.Run.wins==int(wins) && a.Run.losses==int(!wins));
+        assert(a.Town.tickets==(wins?16:0) && !b.Town.tickets);
+        assert(DreamTown::TodayCompleted(a.Town)==int(wins));
         assert(b.Run.losses==a.Run.wins && b.Run.wins==a.Run.losses);
         assert(a.Town.raids==1 && a.Town.victories==int(wins) && a.Town.losses==int(!wins));
         assert(b.Town.defeats==int(wins) && b.Town.holds==int(!wins));
@@ -392,6 +482,7 @@ void TestBots(){
                 const auto& match=entry.Value;
                 const auto& a=h[match.Attacker];
                 const auto& b=h[match.Defender];
+                assert(!a.MidwayId);
                 assert(a.bBot && a.bAttacking && !b.bAttacking && a.RaidId==entry.Key && b.RaidId==entry.Key);
                 assert(population.insert(match.Attacker).second && population.insert(match.Defender).second);
                 if(match.State.sent && match.State.tick>10){

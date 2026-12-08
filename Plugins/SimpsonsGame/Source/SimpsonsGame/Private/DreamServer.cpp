@@ -1,4 +1,5 @@
 #include "DreamHost.h"
+#include "TodayClock.h"
 #include "DreamPackageCheck.h"
 #include "DreamSettings.h"
 #include "DreamWire.h"
@@ -141,8 +142,10 @@ void ADreamWorldMode::Admit(ADreamController* PC,const FString& Name)
     PC->SeatId=NextHuman++;
     FDreamSeat& S=Seats.Add(PC->SeatId);
     S.Name=P->Name; S.Owner=PC; S.Town=Restored;
+    DreamTown::TodayOpen(S.Town,SpringfieldClock::Day(),GetDefault<UDreamSettings>()->bEnableMidway);
     S.LastBotAttack=FPlatformTime::Seconds();
     S.Run.id=PC->SeatId; S.Run.rp=P->RP; S.Run.wins=P->Wins; S.Run.losses=P->Losses;
+    DreamTown::StoryModes(S.Town,GetDefault<UDreamSettings>()->bEnableMidway,GetDefault<UDreamSettings>()->bEnableFamilyTrip);
     S.Run.unlocks=P->UnlockMask; S.Run.pages=P->Pages; S.Run.best=P->BestScore;
     Dream::Enter(S.Run,0);
     RegisterPlanet(S);
@@ -180,6 +183,11 @@ void ADreamWorldMode::Logout(AController* Exiting)
         if (auto* S=Seat(PC))
         {
             if (FDreamSeat* Other=Seats.Find(S->Rival)) FinishMatch(*S,*Other,Other->Run.id);
+            // A disconnected defender may retain a seat until the raid ends.
+            // Cancel the unfinished round before retaining that seat.
+            S->MidwayId=0; S->bMidwayOpen=false; S->Midway={};
+            S->bNightOpen=false; S->NightToken=0; S->NightGame={};
+            S->FamilyId=0; S->bFamilyOpen=false; S->Family={}; S->FamilyKeys={};
             if (S->RaidId) LeaveRaid(*S);
             S=Seats.Find(PC->SeatId);
             if (S)
@@ -236,6 +244,9 @@ void ADreamController::ServerSelect_Implementation(int32 Level)
     FDreamSeat* S=GM ? GM->Seat(this) : nullptr;
     if (!S) return;
     const double Now=FPlatformTime::Seconds();
+    if (S->bFamilyOpen || S->FamilyId) { GM->SendRoute(*S,TEXT("Leave the family trip first.")); return; }
+    if (S->bNightOpen) { GM->SendRoute(*S,TEXT("Leave After Dark first.")); return; }
+    if (S->MidwayId) { GM->SendRoute(*S,TEXT("Finish the midway game first.")); return; }
     if (S->RaidId && S->bAttacking) { GM->SendRoute(*S,TEXT("Finish the invasion first.")); return; }
     if (S->Rival) { GM->SendRoute(*S,TEXT("Finish the ranked race first.")); return; }
     if (Now-LastCommand<0.22) { GM->SendRoute(*S,TEXT("Please wait a moment and try again.")); return; }
@@ -255,7 +266,7 @@ void ADreamController::ServerSelect_Implementation(int32 Level)
         S->bAdventure=true;
     }
     S->Wait=-1; S->Controls={}; S->bTapJump=S->bTapAction=false;
-    S->bPlanetOpen=false; S->bInTown=false; S->Visiting=0; S->LastMove=-1;
+    S->bMidwayOpen=S->bNightOpen=false; S->NightToken=0; S->bPlanetOpen=false; S->bInTown=false; S->Visiting=0; S->LastMove=-1;
     GM->SendRoute(*S);
 }
 void ADreamController::ServerQueue_Implementation()
@@ -263,7 +274,7 @@ void ADreamController::ServerQueue_Implementation()
     auto* GM=GetWorld()->GetAuthGameMode<ADreamWorldMode>();
     auto* S=GM ? GM->Seat(this) : nullptr;
     const double Now=FPlatformTime::Seconds();
-    if (!S || !S->bInTown || Now-LastCommand<0.3 || S->Rival) return;
+    if (!S || !S->bInTown || S->MidwayId || S->bNightOpen || S->bFamilyOpen || S->FamilyId || Now-LastCommand<0.3 || S->Rival) return;
     LastCommand=Now;
     if (S->RaidId) { ClientMessageDream(TEXT("Finish the town invasion before joining a race."),false); return; }
     if (!GetDefault<UDreamSettings>()->bEnableRanked)
@@ -308,7 +319,7 @@ void ADreamWorldMode::SendCounts()
 {
     TArray<int32> Counts;
     Counts.Init(0,Dream::LevelCount);
-    for (const auto& Item:Seats) if (Item.Value.bBot) ++Counts[Item.Value.Run.level];
+    for (const auto& Item:Seats) if (Item.Value.bBot && !Item.Value.MidwayId && !Item.Value.FamilyId) ++Counts[Item.Value.Run.level];
     for (const auto& Item:Seats) if (auto* PC=Item.Value.Owner.Get()) PC->ClientCensus(Counts);
 }
 void ADreamWorldMode::Pair(FDreamSeat& A,FDreamSeat& B)
@@ -320,7 +331,7 @@ void ADreamWorldMode::Pair(FDreamSeat& A,FDreamSeat& B)
     {
         S.Before=S.Run;
         S.bReturnToTown=S.bInTown;
-        S.bPlanetOpen=false; S.bInTown=false; S.Visiting=0;
+        S.bMidwayOpen=S.bNightOpen=false; S.NightToken=0; S.bPlanetOpen=false; S.bInTown=false; S.Visiting=0;
         S.Rival=Other.Run.id; S.MatchTime=0; S.Wait=-1;
         S.Controls={}; S.bTapJump=S.bTapAction=false;
         Dream::RaceStart(S.Run,Track);
@@ -359,7 +370,7 @@ void ADreamWorldMode::Schedule(float Dt)
     for (auto& Item:Seats)
     {
         FDreamSeat& S=Item.Value;
-        if (S.bBot || S.Rival || S.RaidId || S.Wait<0) continue;
+        if (S.bBot || S.Rival || S.RaidId || S.MidwayId || S.FamilyId || S.bFamilyOpen || S.Wait<0) continue;
         S.Wait+=Dt;
         if (Waiting) { Pair(*Waiting,S); Waiting=nullptr; }
         else Waiting=&S;
@@ -370,7 +381,7 @@ void ADreamWorldMode::Schedule(float Dt)
         for (auto& Item:Seats)
         {
             FDreamSeat& B=Item.Value;
-            if (!B.bBot || B.Rival || B.RaidId) continue;
+            if (!B.bBot || B.Rival || B.RaidId || B.MidwayId || B.FamilyId) continue;
             if (!Best || FMath::Abs(B.Run.rp-Waiting->Run.rp)<FMath::Abs(Best->Run.rp-Waiting->Run.rp)) Best=&B;
         }
         if (Best) Pair(*Waiting,*Best);
@@ -384,7 +395,7 @@ void ADreamWorldMode::Schedule(float Dt)
         {
             FDreamSeat* B=Seats.Find(NextBot);
             NextBot=NextBot%Bots+1;
-            if (!B || B->Rival || B->RaidId) continue;
+            if (!B || B->Rival || B->RaidId || B->MidwayId || B->FamilyId) continue;
             if (A) { Pair(*A,*B); break; }
             A=B;
         }
@@ -393,6 +404,17 @@ void ADreamWorldMode::Schedule(float Dt)
 void ADreamWorldMode::Simulate(float Dt)
 {
     Schedule(Dt);
+    const int32 Today=SpringfieldClock::Day();
+    const bool bParkOpen=GetDefault<UDreamSettings>()->bEnableMidway;
+    auto RecordPoints=[Today,bParkOpen](FDreamSeat& Runner,int32 Before)
+    {
+        // Count only score generated by this simulation step. A new run,
+        // restore, death or observer snapshot cannot re-submit an old score.
+        if (Runner.Run.score<=Before) return;
+        DreamTown::TodayOpen(Runner.Town,Today,bParkOpen);
+        DreamTown::TodayAdvance(Runner.Town,1,Runner.Run.score-Before);
+        DreamTown::StoryPoints(Runner.Town,Runner.Run.score-Before);
+    };
     const double Now=FPlatformTime::Seconds();
     const float Timeout=FMath::Clamp(GetDefault<UDreamSettings>()->BattleTimeout,30.f,600.f);
     int32 Population[Dream::LevelCount]{};
@@ -418,7 +440,10 @@ void ADreamWorldMode::Simulate(float Dt)
             if (!Other) continue;
             auto& B=*Other;
             S.MatchTime+=Dt;
+            const int32 FirstScore=S.Run.score, SecondScore=B.Run.score;
             Dream::DuoStep(S.Run,Input(S),B.Run,Input(B),Dt);
+            RecordPoints(S,FirstScore);
+            RecordPoints(B,SecondScore);
             if (S.Run.outcome || B.Run.outcome || S.MatchTime>=Timeout)
             {
                 const auto Value=[](const Dream::Runner& R)->int64
@@ -428,7 +453,7 @@ void ADreamWorldMode::Simulate(float Dt)
             }
             continue;
         }
-        if (S.bInTown) continue;
+        if (S.bInTown || S.MidwayId || S.FamilyId) continue;
         if (S.Rest>0) { S.Rest=FMath::Max(0.f,S.Rest-Dt); continue; }
         if (S.Run.outcome)
         {
@@ -444,7 +469,28 @@ void ADreamWorldMode::Simulate(float Dt)
         }
         if (S.bBot && S.Run.level==0 && S.Run.doorLeft && Population[1]>=ZoneLimit) continue;
         const int32 OldLevel=S.Run.level;
+        const int32 OldScore=S.Run.score;
+        const bool bAtDoors=S.Run.doorLeft!=0;
         Dream::Step(S.Run,Input(S),Dt);
+        RecordPoints(S,OldScore);
+        // The duel branch above never enters this path. The opening hub
+        // awards on landing only, even if a runner pauses at the doors.
+        const bool bNewDoors=!bAtDoors && S.Run.level==0 && S.Run.doorLeft!=0;
+        if (!S.Run.race && (bNewDoors || (S.Run.level>0 && S.Run.outcome>0)))
+        {
+            static_assert(DreamTown::ReelCount==Dream::LevelCount);
+            const int32 Previous=S.Town.reelBest[S.Run.level];
+            const int32 Prize=DreamTown::ReelFinish(S.Town,S.Run.level,S.Run.score);
+            if (bNewDoors) Persist(S);
+            if (auto* PC=S.Owner.Get(); PC && Prize>=0 && S.Run.score>Previous && !S.bBot)
+            {
+                const int32 Total=DreamTown::ReelTotal(S.Town);
+                const FString Receipt=Prize ?
+                    FString::Printf(TEXT("Dream Reels   %d/27   +%d tickets"),Total,Prize) :
+                    FString::Printf(TEXT("Dream Reels   New best   %d"),S.Run.score);
+                PC->ClientMessageDream(Receipt,false);
+            }
+        }
         if (S.bBot && S.Run.level!=OldLevel)
         { --Population[OldLevel]; ++Population[S.Run.level]; }
         if (S.Run.outcome)
@@ -463,7 +509,7 @@ void ADreamWorldMode::Simulate(float Dt)
         {
             for (auto& Candidate:Seats)
             {
-                if (Candidate.Value.bInTown || Candidate.Value.bBot!=(Pass==1) || Candidate.Value.Rival) continue;
+                if (Candidate.Value.bInTown || Candidate.Value.MidwayId || Candidate.Value.FamilyId || Candidate.Value.bBot!=(Pass==1) || Candidate.Value.Rival) continue;
                 if (Dream::Assist(S.Run,Candidate.Value.Run)) break;
             }
         }
@@ -476,6 +522,8 @@ void ADreamWorldMode::Tick(float Dt)
     const auto* Settings=GetDefault<UDreamSettings>();
     TickTowns(FPlatformTime::Seconds());
     TickRaids(Dt);
+    TickMidway(Dt);
+    TickFamily(Dt);
     Accumulator+=FMath::Min(Dt,.25f);
     constexpr float Fixed=1.f/30.f;
     while (Accumulator>=Fixed) { Simulate(Fixed); Accumulator-=Fixed; }

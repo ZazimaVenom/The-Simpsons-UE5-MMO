@@ -30,12 +30,21 @@ def verify():
         check((ROOT/path).is_file(), 'Missing '+path)
     pkg=read(ROOT/'PackageGame.cmd')
     editor=read(GAME/'Source/SimpsonsEditor/Private/SimpsonsEditor.cpp')
-    for name in ('TownBuildings','TownSky','DreamAtlas','PlanetSky','PlanetIcons'):
+    for name in ('TownBuildings','TownSky','DreamAtlas','PlanetSky','PlanetIcons','Krustyland','MidwayIcons','AdventureProps'):
         check('/Game/Simpsons/Art/'+name in editor and 'Art\\'+name+'.uasset' in pkg,'Setup requires '+name)
     for test in ('Simpsons.Setup.ImportedContent','TheSimpsonsUE5.Accounts.Credentials','TheSimpsonsUE5.Towns.BotData','TheSimpsonsUE5.WorldMap.Layout',
                  'TheSimpsonsUE5.Towns.LiveInvasion','TheSimpsonsUE5.Towns.PlotAlignment','TheSimpsonsUE5.Invasions.Board',
-                 'TheSimpsonsUE5.Planet.Board','TheSimpsonsUE5.Planet.Ledger'):
+                 'TheSimpsonsUE5.Planet.Board','TheSimpsonsUE5.Planet.Ledger','TheSimpsonsUE5.Midway.Board','TheSimpsonsUE5.Today.Board','TheSimpsonsUE5.NXT.Menu','TheSimpsonsUE5.Family.RoadTrip','TheSimpsonsUE5.Quests.Board','TheSimpsonsUE5.Shop.Board','TheSimpsonsUE5.Quests.Rewards','TheSimpsonsUE5.AfterDark.Board'):
         check(pkg.count(test)==2,'Test run or result check missing for '+test)
+    for runner in ('verify-portable.sh','sim-test.cmd'):
+        script=read(ROOT/'Tools/Tests'/runner).replace('\\','/')
+        for test in ('night_sim_test','night_wire_test','night_awards_test','night_board_test','night_host_test'):
+            ext='.py' if test=='night_host_test' else '.cpp'
+            check((ROOT/'Tools/Tests'/(test+ext)).is_file(),'Missing test source '+test+ext)
+            check(test in script,runner+' is missing '+test)
+        for group in ('NightScore','NightArt'):
+            check((ROOT/'Tools'/group/'check.py').is_file() and '../'+group+'/check.py' in script,
+                  runner+' is missing the '+group+' check')
     for h in (GAME/'Source').rglob('*.h'):
         if re.search(r'U(CLASS|STRUCT)\(',read(h)):
             includes=re.findall(r'^#include "([^"]+)"',read(h),re.M)
@@ -44,7 +53,7 @@ def verify():
     rpcs=re.findall(r'UFUNCTION\((?:Server|Client),\s*(?:Unreliable|Reliable)\)\s*void\s+(\w+)',raw)
     code='\n'.join(read(f) for f in (RUN/'Private').glob('*.cpp'))
     # UE 5.8 SWidget owns Tag. MSVC rejects shadowing it in either board.
-    for board in ('PlanetBoard.cpp','RaidBoard.cpp'):
+    for board in ('PlanetBoard.cpp','RaidBoard.cpp','MidwayUI.cpp'):
         source=read(RUN/'Private'/board)
         check(not re.search(r'\b(?:FTag|V|auto)\s+Tag\s*[={(;]',source),
               board+' shadows SWidget::Tag (MSVC C4458)')
@@ -56,6 +65,9 @@ def verify():
         ServerBeginLogin ServerCompleteLogin ServerSelect ServerQueue ServerBoard ServerMoveDream
         ServerTownView ServerTownAct ServerTownBrowse ClientTownState ClientTownDirectory
         ServerRaidOrder ClientRaidBegin ClientRaidFrame ClientRaidEnd
+        ServerStartStory ServerShop
+        ServerFamily ServerFamilyInput ServerFamilyPulse ClientFamilyState ClientFamilyFrame
+        ServerMidway ClientMidwayState ClientMidwayFrame ClientMidwayLeaders
         ServerPlanetView ServerPlanetAction ClientPlanetView ClientPlanetNotice ClientPlanetScout ClientPlanetFocus
     """.split())
     check(len(rpcs)==len(expected) and set(rpcs)==expected,
@@ -68,9 +80,20 @@ def verify():
     for name,direction,kind in [('ServerRaidOrder','Server','Reliable'),
                                 ('ClientRaidBegin','Client','Reliable'),
                                 ('ClientRaidFrame','Client','Unreliable'),
-                                ('ClientRaidEnd','Client','Reliable')]:
+                                ('ClientRaidEnd','Client','Reliable'),
+                                ('ServerMidway','Server','Reliable'),
+                                ('ServerFamily','Server','Reliable'),
+                                ('ServerStartStory','Server','Reliable'),
+                                ('ServerShop','Server','Reliable'),
+                                ('ServerFamilyInput','Server','Reliable'),
+                                ('ServerFamilyPulse','Server','Unreliable'),
+                                ('ClientFamilyFrame','Client','Unreliable'),
+                                ('ClientFamilyState','Client','Reliable'),
+                                ('ClientMidwayFrame','Client','Unreliable'),
+                                ('ClientMidwayState','Client','Reliable'),
+                                ('ClientMidwayLeaders','Client','Reliable')]:
         check(re.search(r'UFUNCTION\('+direction+r',\s*'+kind+r'\)\s*void\s+'+name+r'\(', raw),
-              'Incorrect raid RPC transport for '+name)
+              'Incorrect gameplay RPC transport for '+name)
     for name in ('DreamRaid.h', 'RaidWire.h', 'TownFootprints.h'):
         check((RUN/'Public'/name).is_file(),'Missing '+name)
     check((RUN/'Private'/'RaidNetwork.cpp').is_file(), 'Missing raid network')
@@ -82,11 +105,18 @@ def verify():
     for test in ('LiveInvasion','PlotAlignment'):
         check('TheSimpsonsUE5.Towns.'+test in code,'Missing Unreal test '+test)
     defaults=read(ROOT/'Config/DefaultGame.ini')
-    check(plugin['VersionName']=='0.5.0' and re.search(r'^ProjectVersion=0\.5\.0$',defaults,re.M),
-          'Project and plugin must both report the planet release')
+    check(plugin['Version']==13 and plugin['VersionName']=='0.13.0' and
+          re.search(r'^ProjectVersion=0\.13\.0$',defaults,re.M) and
+          'NXT   /   0.13.0' in read(RUN/'Private/NxtMenuDraw.h'),
+          'Project and plugin must both report the NXT release')
     for k,v in dict(ServerAddress='127.0.0.1',Port='7779',PlayerLimit='100',BotCount='1000',AutosaveSeconds='3600',ReturnToTownSeconds='10').items():
         check(re.search('^'+k+'='+re.escape(v)+'$',defaults,re.M),'Missing default '+k)
     settings=read(RUN/'Public/DreamSettings.h')
+    for key,value in dict(bEnableAfterDark='True',NightBotBatch='2',NightBotSeconds='5',NightSnapshotHz='12').items():
+        check(re.search('^'+key+'='+value+'$',defaults,re.M),'Missing After Dark default '+key)
+        check(re.search(r'UPROPERTY\(Config,\s*EditAnywhere,\s*Category="Springfield After Dark"[^\n]*\n'
+                        r'\s*(?:bool|int32)\s+'+key+r'\s*=\s*'+value.lower()+';',settings),
+              'Missing or inconsistent After Dark setting '+key)
     for k,v in dict(PlanetClaimLimit='5',PlanetProtectionSeconds='180',PlanetBotSeconds='2').items():
         check(re.search('^'+k+'='+v+'$',defaults,re.M),'Missing planet default '+k)
         check(re.search(r'UPROPERTY\(Config,\s*EditAnywhere,\s*Category="Planet"[^\n]*\n'
@@ -148,13 +178,152 @@ def verify():
                       ('DreamServer','LoadPlanet()'),('DreamSaves','SavePlanet()'),('TownNetwork','TickPlanet(Seconds)'),
                       ('TownNetwork','BotCapture('),('TownNetwork','FinishCapture('),('PlanetBattle','DreamRaid::BeginCapture(')]:
         check(call in read(RUN/('Private/'+path+'.cpp')),path+' is missing '+call)
-    rows={**manifest['assets'],**town['assets'],**world['assets'],**planet['assets']}
+    midway=json.loads(read(ROOT/'ArtSource/MidwayManifest.json'))
+    check(set(midway['assets'])=={'MidwayIcons','AdventureProps','Krustyland'},'Missing Krustyland art')
+    check('MakeMidwayUI(Owner.Get())' in ui and 'OpenMidway()' in read(RUN/'Private/TownUI.cpp'),
+          'Krustyland is not connected to town')
+    for hook in ('TickMidway(Dt)','BotMidway(Now)','TickMidwayInput()', 'DreamTown::ClearMidway(Public)',
+                 'TheSimpsonsUE5.Midway.Board','DreamTown::MidwayFinish(', 'DreamTown::MidwayBotShop('):
+        check(hook in code,'Missing Krustyland hookup '+hook)
+    for key,value in dict(bEnableMidway='True',MidwayBotBatch='4',MidwayBotSeconds='3',MidwaySnapshotHz='10').items():
+        check(re.search('^'+key+'='+value+'$',defaults,re.M),'Missing Krustyland default '+key)
+        check(re.search(r'Category="Krustyland"[^\n]*\n\s*(?:bool|int32)\s+'+key+r'\s*=\s*'+value.lower()+';',settings),'Missing Krustyland setting '+key)
+    for name,header in [('MidwayIcons','MidwayArt'),('AdventureProps','AdventureUV')]:
+        source=read(RUN/'Private'/(header+'.h'))
+        rects=[list(map(int,r)) for r in re.findall(r'\{(\d+),(\d+),(\d+),(\d+)\}',source)]
+        check(len(rects)==9 and rects==[row['xyxy'] for row in midway['regions'][name]],'Incorrect UV list '+name)
+        with Image.open(ROOT/'ArtSource'/(name+'.png')) as im:
+            alpha=im.getchannel('A')
+            for i,box in enumerate(rects):
+                x,y,r,b=box
+                check(0<=x<r<=im.width and 0<=y<b<=im.height,'Invalid bounds '+name)
+                check(all(r<=a or c<=x or b<=d or f<=y for a,d,c,f in rects[:i]),'UV overlap '+name)
+                check(alpha.crop(box).getextrema()==(0,255),'Blank or opaque sprite '+name)
+                alpha.paste(0,box)
+            check(alpha.getextrema()[1]<16,'Sprite pixels outside UVs in '+name)
+    hd=json.loads(read(ROOT/'ArtSource/RemasterManifest.json'))['assets']
+    catalog=re.findall(r'"(HD_[a-zA-Z0-9_]+)"',read(RUN/'Public/DreamScenery.h'))
+    check(len(catalog)==len(set(catalog))==17 and set(catalog)==set(hd),'Scenery catalog mismatch')
+    check('bRemasteredBackgrounds=True' in defaults and 'bool bRemasteredBackgrounds = true;' in settings,
+          'Missing remastered background switch')
+    stage=read(RUN/'Private/DreamStage.cpp')
+    for subject in (stage,atlas):
+        check('bRemasteredBackgrounds' in subject and 'DreamBackdrop::Name(' in subject, 'Missing backdrop hookup')
+    check('DreamBackdrop::Frame(' in stage and 'DreamScenery::Plates' in editor and
+          'Name.StartsWith(TEXT("HD_"))' in editor,'Missing runtime or import hook')
+    for name in catalog:
+        check('Art\\'+name+'.uasset' in pkg, 'Packager does not require '+name)
+        with Image.open(ROOT/'ArtSource'/(name+'.png')) as scene:
+            check(min(scene.size)>=700 and max(scene.size)>=1100 and scene.mode in ('RGB','RGBA'),name)
+            if name in ('HD_JadeBlock','HD_BasaltBlock'):
+                check(scene.size==(1254,1254) and scene.mode=='RGBA' and scene.getchannel('A').getextrema()==(0,255),
+                      name+' needs an alpha mask')
+            else:
+                check('A' not in scene.getbands() or scene.getchannel('A').getextrema()==(255,255),name+' has holes')
+            if name=='HD_Tower': check(scene.height>2*scene.width,'Incorrect vertical tower art')
+            if name in (catalog[0],catalog[1],catalog[2],catalog[5],catalog[6]):
+                check(scene.width>scene.height*1.5,'Expected landscape art '+name)
+    dims=[tuple(map(int,r)) for r in re.findall(r'\{(\d+),(\d+)\}',read(ROOT/'Tools/Tests/backdrop_test.cpp').split('std::set<')[0])]
+    check(dims==[(hd[n]['width'],hd[n]['height']) for n in catalog[:15]],'Camera tests need current image sizes')
+    check(len({row['pixel_sha256'] for row in hd.values()})==len(hd),'Duplicate scenery artwork')
+    nxt=json.loads(read(ROOT/'ArtSource/NxtManifest.json'))['assets']
+    check(set(nxt)=={'NXT_Springfield','NXT_Logo','NXT_Channel6'},'Missing NXT artwork')
+    for stem in list(nxt)+['NXT_Menu','NXT_Switch','NXT_Welcome','NXT_Confirm']:
+        check('/'+stem+'"' in editor and stem+'.uasset' in pkg,'Missing NXT import or package check '+stem)
+    check('The Simpsons NXT' in defaults and plugin['FriendlyName']=='The Simpsons NXT','Display name mismatch')
+    check('MakeNxtMenu(InOwner)' in ui and 'PC->Connect(I==Host,bCreate,Name,Secret)' in code,
+          'NXT sign-in path missing')
+    check('MakeTodayUI(' in code and 'EKeys::N)' in login and 'TheSimpsonsUE5.Today.Board' in code,'Channel 6 not mounted')
+    check('NxtSound::Loop(' in editor and 'NxtSound::Theme(' in login and 'NxtSound::Resolve(' in login,'Audio routing missing')
+    with Image.open(ROOT/'ArtSource/NXT_Logo.png') as logo:
+        check(logo.mode=='RGBA' and logo.getchannel('A').getextrema()==(0,255),'Menu logo needs transparency')
+    family=json.loads(read(ROOT/'ArtSource/FamilyManifest.json'))['assets']
+    expected_trip={'Trip_Bart','Trip_Homer','Trip_Marge','Trip_Lisa','Trip_Maggie','Trip_Gear','Trip_Landmarks','Trip_School','Trip_Monorail','Trip_Plant','Trip_Pier','Trip_Gorge','Trip_School2','Trip_Monorail2','Trip_Plant2','Trip_Pier2','Trip_Gorge2'}
+    check(set(family)==expected_trip,'Unexpected set of Road Trip assets')
+    for stem in sorted(family):
+        check('/'+stem+'"' in editor and stem+'.uasset' in pkg,'Missing Road Trip import or packaging check '+stem)
+    for stem,meta in family.items():
+        scene=stem.startswith(('Trip_School','Trip_Monorail','Trip_Plant','Trip_Pier','Trip_Gorge'))
+        size=(1983,793) if scene else (1536,1024) if stem=='Trip_Landmarks' else (1254,1254) if stem=='Trip_Gear' else (1536,1152)
+        check((meta['width'],meta['height'])==size,'Trip atlas or panorama geometry '+stem)
+        if not scene: check(meta['mode']=='RGBA','Missing transparency '+stem)
+    for key,value in dict(bEnableFamilyTrip='True', FamilyBotCount='20', FamilySnapshotHz='12').items():
+        check(key+'='+value in defaults and key+' = '+value.lower()+';' in settings,'Family default '+key)
+    check('MakeFamilyUI(Owner.Get())' in ui and 'OpenFamily()' in read(RUN/'Private/TownUI.cpp'),'Road Trip launch')
+    check('TheSimpsonsUE5.Family.RoadTrip' in code and 'DreamTown::FamilyFinish(' in read(RUN/'Private/FamilyNetwork.cpp'),'Road Trip progression')
+    check('DreamTown::ClearFamily(Public)' in read(RUN/'Private/TownNetwork.cpp'),'Scout records')
+    stories=json.loads(read(ROOT/'ArtSource/StoriesManifest.json'))['assets']
+    check(set(stories)=={'Quest_1','Quest_2','Quest_3','Quest_4','Quest_5','Quest_Clues','Shop_Decor'},'Springfield Stories illustration set')
+    for stem,meta in stories.items():
+        check('/'+stem+'"' in editor and stem+'.uasset' in pkg,'Missing story import or packaging check '+stem)
+        if stem[-1].isdigit():
+            check((meta['width'],meta['height'])==(1983,793),'Story panorama dimensions '+stem)
+        else: check(meta['mode']=='RGBA','Story icon transparency '+stem)
+    for hook in ('MakeQuestUI(', 'MakeShopUI(', 'DreamTown::ClearQuests(Public)', 'DreamTown::StoryPoints(', 'DreamTown::StoryPark('):
+        check(hook in code,'Missing Springfield Stories integration '+hook)
+    for test in ('TheSimpsonsUE5.Quests.Board','TheSimpsonsUE5.Shop.Board','TheSimpsonsUE5.Quests.Rewards','TheSimpsonsUE5.AfterDark.Board'):
+        check(code.count('"'+test+'"')==1, 'Missing or duplicate UE test '+test)
+    check('MakeNightUI(Owner.Get())' in ui and 'OpenNight()' in read(RUN/'Private/TownUI.cpp') and
+          'EKeys::Y)' in login and 'OpenNight()' in login,'Missing After Dark entry point')
+    for hook in ('TickNightInput();', 'BotNight(Now)', 'StepNight(S,', 'DreamTown::ClearNight(Public)',
+                 'DreamTown::NightFinish(S.Town,', 'NightWire::Decode('):
+        check(hook in code,'Missing After Dark integration '+hook)
+    for header in ('NightAwards.inl','NightSim.h','NightWire.h'):
+        check((RUN/'Public'/header).is_file(),'Missing After Dark rules '+header)
+    night_manifest=json.loads(read(ROOT/'ArtSource/NightManifest.json'))
+    check(night_manifest['version']=='0.12.0','After Dark artwork version mismatch')
+    night=night_manifest['assets']
+    imported={name:(int(w),int(h)) for name,w,h in re.findall(
+        r'\{TEXT\("(Night_\w+)"\),\s*(\d+),\s*(\d+)\}',editor)}
+    check(imported=={name:(meta['width'],meta['height']) for name,meta in night.items()},
+          'After Dark editor and source texture dimensions disagree')
+    check(set(night)=={'Night_Icons','Night_Plow','Night_Sky','Night_Space'},'After Dark art set')
+    soundtrack=json.loads(read(ROOT/'Tools/NightScore/manifest.json'))['files']
+    cues={Path(row['file']).stem for row in soundtrack}
+    check(len(soundtrack)==8 and cues=={name for name in names['AudioSource'] if name.startswith('Night_')},
+          'After Dark soundtrack is incomplete')
+    for group,stems in [('Art',night),('Audio',cues)]:
+        for stem in stems:
+            check('/Game/Simpsons/'+group+'/'+stem+'"' in editor and group+'\\'+stem+'.uasset' in pkg,
+                  'Missing After Dark import or packaging check '+stem)
+    canvas=read(RUN/'Private/NightCanvas.h')
+    check(set(re.findall(r'"(Night_\w+)"',canvas))==set(night),'After Dark renderer textures')
+    scenes=set()
+    for stem in night:
+        with Image.open(ROOT/'ArtSource'/(stem+'.png')) as im:
+            if stem=='Night_Icons':
+                check(im.size==(2048,1280) and im.mode=='RGBA','After Dark icon atlas geometry')
+                alpha=im.getchannel('A')
+                for idx in range(40):
+                    x,y=idx%8*256,idx//8*256
+                    tile=alpha.crop((x,y,x+256,y+256))
+                    bounds=tile.getbbox()
+                    check(bounds and tile.getextrema()==(0,255) and min(bounds[:2])>=2 and max(bounds[2:])<=254,
+                          'Empty or clipped After Dark icon '+str(idx))
+            else:
+                check(im.size==(1254,1254) and im.mode=='RGB','After Dark scene geometry '+stem)
+                for y in (0,627):
+                    scene=im.crop((0,y,1254,y+627))
+                    digest=sha256(scene.tobytes()).hexdigest()
+                    check(digest not in scenes and any(lo!=hi for lo,hi in scene.getextrema()),
+                          'Blank or repeated After Dark scene '+stem)
+                    scenes.add(digest)
+    crew_manifest=json.loads(read(ROOT/'ArtSource/CrewManifest.json'))
+    check(crew_manifest['version']==plugin['VersionName'],'Block Party art version mismatch')
+    crew=crew_manifest['assets']
+    check(set(crew)=={'Crew_Green','Crew_Cast'},'Incomplete Block Party artwork')
+    for stem,entry in crew.items():
+        check('/Game/Simpsons/Art/'+stem+'"' in editor and 'Art\\'+stem+'.uasset' in pkg and
+              ('{TEXT("%s"),%d,%d}'%(stem,entry['width'],entry['height'])) in editor,
+              'Missing Block Party texture or editor dimensions '+stem)
+    for hook in ('MakeCrewGuideUI(', 'DreamTown::LandItem', 'DreamTown::RetireOp', 'ShowCrewGuide(true)'):
+        check(hook in code,'Missing Block Party integration '+hook)
+    rows={**crew,**night,**stories,**family,**nxt,**manifest['assets'],**town['assets'],**world['assets'],**planet['assets'],**midway['assets'],**hd}
     check(art==set(rows),'Manifests do not cover the PNG set')
     hashes=set()
     for name,row in rows.items():
         path=ROOT/'ArtSource'/(name+'.png')
-        if name in town['assets'] or name in world['assets'] or name in planet['assets']:
-            check(sha256(path.read_bytes()).hexdigest()==row['sha256'],'File hash mismatch for '+name)
+        check(sha256(path.read_bytes()).hexdigest()==row['sha256'],'File hash mismatch for '+name)
         with Image.open(path) as im:
             digest=sha256(im.tobytes()).hexdigest()
             check([im.width,im.height,im.mode,digest]==[row['width'],row['height'],row['mode'],row['pixel_sha256']],name)
@@ -198,9 +367,15 @@ def verify():
     check('MakeRaidUI(' in ui and 'MakeRaidBoard(' in read(RUN/'Private/RaidUI.cpp'),
           'Live raid view or board is not mounted')
     check('TickRaids(Dt)' in read(RUN/'Private/DreamServer.cpp'), 'Host raid clock is not connected')
+    town_ui=read(RUN/'Private/TownUI.cpp')
+    face_enum=re.search(r'enum EFace : int32 \{([^}]+)\}',town_ui)
+    check(face_enum is not None,'Missing town button styles')
+    styles={item.strip() for item in face_enum[1].split(',')}
+    for style in re.findall(r'^\s*([A-Za-z]+),64,\[this\]',town_ui,re.M):
+        check(style in styles and 'Faces['+style+']=Face(' in town_ui,'Invalid town button style '+style)
     check('MakeTownUI(' in ui,'Town overlay is not mounted')
     check('MakeTownMap(' in read(RUN/'Private/TownUI.cpp'),'Town map is not mounted')
-    for src in ('TownMap.cpp','TownUI.cpp','RaidUI.cpp','RaidBoard.cpp','PlanetBoard.cpp'):
+    for src in ('TownMap.cpp','TownUI.cpp','RaidUI.cpp','RaidBoard.cpp','PlanetBoard.cpp','MidwayUI.cpp'):
         for sprite in re.findall(r'\.Load\(TEXT\("([a-zA-Z0-9_]+)"\)\)',read(RUN/'Private'/src)):
             check(sprite in art,'Missing town character or prop '+sprite)
     check('LoadTown(' in code and 'StoreTown(' in code,'Missing player town persistence')
@@ -212,6 +387,9 @@ def verify():
     for cue in re.findall(r'TEXT\("((?:Sfx|Music)_B\d\d_\d\d)"\)',code):
         check(cue in names['AudioSource'],'Missing sound '+cue)
     subprocess.run([sys.executable,'-B',str(ROOT/'Tools/Audio/check_audio.py')],check=True)
+    subprocess.run([sys.executable,'-B',str(ROOT/'Tools/Audio/check_broadcast.py')],check=True)
+    for name in ('TheSimpsonsUE5.NXT.Menu', 'TheSimpsonsUE5.Today.Board'):
+        check(code.count('"'+name+'"')==1, 'Unregistered NXT automation test '+name)
     print('Verified %d PNGs (%d distinct pixel hashes), %d RPC pairs, module layout, startup defaults and cook directory.'%(len(art),len(hashes),len(rpcs)))
     print('This offline check does not compile or launch Unreal Engine.')
 if __name__=='__main__':

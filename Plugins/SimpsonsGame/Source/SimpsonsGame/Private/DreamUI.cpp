@@ -2,9 +2,12 @@
 #include "TownUI.h"
 #include "RaidUI.h"
 #include "PlanetUI.h"
+#include "MidwayUI.h"
+#include "NightUI.h"
+#include "FamilyUI.h"
 #include "WorldMapUI.h"
 #include "DreamHost.h"
-#include "DreamAccounts.h"
+#include "NxtMenu.h"
 #include "DreamSim.h"
 
 #include "Brushes/SlateColorBrush.h"
@@ -14,8 +17,6 @@
 #include "UObject/UObjectGlobals.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
-#include "Widgets/Input/SCheckBox.h"
-#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
@@ -121,12 +122,7 @@ public:
         Primary = ButtonStyle(Gold, Color(0xFFE979));
         Secondary = ButtonStyle(Denim, Color(0x4A5FA2));
         Accent = ButtonStyle(Pink, Color(0xFFBBD2));
-        if (bMenu)
-        {
-            Title.Load(TEXT("Title"));
-            Logo.Load(TEXT("Logo"));
-        }
-        else
+        if (!bMenu)
         {
             Life.Load(TEXT("Life"));
             Page.Load(TEXT("Page"));
@@ -135,7 +131,7 @@ public:
             Homework.Load(TEXT("Homework"));
             Family.Load(TEXT("Family"));
         }
-        const TSharedRef<SWidget> Content = bMenu ? MainMenu() : InGame();
+        const TSharedRef<SWidget> Content = bMenu ? MakeNxtMenu(InOwner) : InGame();
         ChildSlot
         [
             SNew(SOverlay)
@@ -204,13 +200,11 @@ public:
 
 private:
     TWeakObjectPtr<FController> Owner;
-    FArt Title, Logo, Life, Page, Door, Bedroom, Homework, Family;
+    FArt Life, Page, Door, Bedroom, Homework, Family;
     FButtonStyle Primary, Secondary, Accent;
-    TSharedPtr<SEditableTextBox> Account, Password;
     TSharedPtr<SVerticalBox> LadderRows;
     TArray<FString> LastLadder;
     bool bLoadedLadder = false;
-    bool bCreate = false;
     bool bMenu = false;
     bool bWide = true;
     FString LastNotice;
@@ -270,139 +264,6 @@ private:
                 if (FController* PC = Weak.Get()) { Operation(*PC); }
                 return FReply::Handled();
             }), Height, Allowed);
-    }
-
-    TSharedRef<SWidget> Art()
-    {
-        if (Title.Texture.IsValid())
-        {
-            return SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-                [SNew(SImage).Image(&Title.Brush)];
-        }
-        return SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
-        [
-            SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(TEXT("THE SIMPSONS"), 41, Gold)]
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(TEXT("BART'S NIGHTMARE"), 28, Pink)]
-        ];
-    }
-
-    void Submit(FController& PC, bool bHost)
-    {
-        if (PC.bConnecting || !Account.IsValid() || !Password.IsValid()) { return; }
-        const FString Name = Account->GetText().ToString().TrimStartAndEnd();
-        if (!UDreamAccounts::ValidName(Name))
-        {
-            PC.Notice = TEXT("Use 3 to 20 letters, digits or underscores. The bot_ prefix is reserved.");
-            return;
-        }
-        FString Secret = Password->GetText().ToString();
-        if (Secret.Len() < 8 || Secret.Len() > 128)
-        {
-            UDreamAccounts::Wipe(Secret);
-            PC.Notice = TEXT("Your password needs 8 to 128 characters.");
-            return;
-        }
-        Password->SetText(FText::GetEmpty());
-        PC.Connect(bHost, bCreate, Name, Secret);
-        UDreamAccounts::Wipe(Secret);
-    }
-
-    TSharedRef<SWidget> MainMenu()
-    {
-        const TAttribute<bool> Idle = Enabled([](const FController& PC){ return !PC.bConnecting; });
-        const auto Form = SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()
-            [
-                SNew(STextBlock).Font(Font(26)).ColorAndOpacity(Paper)
-                .Text_Lambda([this](){ return FText::FromString(bCreate ? TEXT("Create account") : TEXT("Sign in")); })
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 20)
-            [
-                Label(TEXT("Your progress stays with the host."), 13, Chalk, false)
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[Label(TEXT("PLAYER NAME"), 12, Gold)]
-            + SVerticalBox::Slot().AutoHeight()
-            [
-                SNew(SBox).HeightOverride(46)
-                [
-                    SAssignNew(Account, SEditableTextBox).Font(Font(16, false)).IsEnabled(Idle)
-                    .Text(FText::FromString(Owner.IsValid() ? Owner->UserName : FString()))
-                    .HintText(FText::FromString(TEXT("3 to 20 characters")))
-                    .SelectAllTextWhenFocused(true).MaximumLength(20)
-                ]
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 5)[Label(TEXT("PASSWORD"), 12, Gold)]
-            + SVerticalBox::Slot().AutoHeight()
-            [
-                SNew(SBox).HeightOverride(46)
-                [
-                    SAssignNew(Password, SEditableTextBox).Font(Font(16, false)).IsEnabled(Idle)
-                    .IsPassword(true).MaximumLength(128).RevertTextOnEscape(false).HintText(FText::FromString(TEXT("At least 8 characters")))
-                ]
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 15, 0, 18)
-            [
-                SNew(SCheckBox).IsEnabled(Idle)
-                .IsChecked_Lambda([this](){ return bCreate ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-                .OnCheckStateChanged_Lambda([this](ECheckBoxState State)
-                {
-                    bCreate = State == ECheckBoxState::Checked;
-                    if (FController* PC = Owner.Get()) { PC->Notice.Reset(); }
-                })
-                [SNew(SBox).Padding(FMargin(9, 0))[Label(TEXT("Create a new account on this host"), 13, Paper)]]
-            ]
-            + SVerticalBox::Slot().AutoHeight()
-            [
-                Action(TEXT("JOIN GAME"), Primary, [this](FController& PC){ Submit(PC, false); }, 55, Idle, 16)
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-            [
-                Action(TEXT("HOST & PLAY"), Accent, [this](FController& PC){ Submit(PC, true); }, 55, Idle, 16)
-            ]
-            + SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Center).Padding(0, 8, 0, 0)
-            [
-                SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
-                    .HAlign(HAlign_Left)
-                [
-                    Read([](const FController& PC) -> FString
-                    {
-                        if (!PC.Notice.IsEmpty()) { return PC.Notice; }
-                        return PC.bConnecting ? TEXT("Connecting to the host...") : TEXT("Use a password unique to this game.");
-                    }, 12, Mint, 395)
-                ]
-            ];
-
-        return SNew(SBox).Padding(FMargin(54, 38))
-        [
-            SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()
-            [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Logo.Icon(99, 45)]
-                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(10, 0)
-                [
-                    Label(Logo.Texture.IsValid() ? TEXT("UE5") : TEXT("THE SIMPSONS UE5"), 18, Gold)
-                ]
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(TEXT("BART'S NIGHTMARE"), 14, Pink)]
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 22)[Line(Denim)]
-            + SVerticalBox::Slot().FillHeight(1)
-            [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 28, 0)
-                [
-                    Box(Ink, FMargin(6), Box(PanelBlue, FMargin(5), Box(Ink, FMargin(0), Art())))
-                ]
-                + SHorizontalBox::Slot().AutoWidth()
-                [
-                    SNew(SBox).WidthOverride(468)
-                    [
-                        Box(Ink, FMargin(3, 3, 3, 7), Box(PanelBlue, FMargin(30, 24), Form))
-                    ]
-                ]
-            ]
-        ];
     }
 
     TSharedRef<SWidget> LeftRail()
@@ -497,6 +358,33 @@ private:
         return SNew(SBox).WidthOverride(204)[Box(Night, FMargin(18, 24), Rail)];
     }
 
+    // Figures here are a live projection until the player touches the goal.
+    // The host alone supplies new-star and personal-best notifications.
+    TSharedRef<SWidget> ReelPace()
+    {
+        return SNew(SBox).Visibility(Show([](const FController& PC)
+            { return PC.Opponent.IsEmpty() && !PC.Self.race && !PC.Self.outcome && !PC.Self.doorLeft; }))
+        [
+            Box(Ink,FMargin(9,8),SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Label(TEXT("DREAM REELS"),11,Gold)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                [
+                    Read([](const FController& PC)
+                    {
+                        return FString::Printf(TEXT("2 stars    %d\n3 stars    %d"),
+                            DreamTown::ReelGoal(PC.Self.level,2),DreamTown::ReelGoal(PC.Self.level,3));
+                    },11,Paper)
+                ]
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    Read([](const FController& PC)
+                    {
+                        return FString::Printf(TEXT("Bonus now  +%d"),Dream::Detail::FinishBonus(PC.Self));
+                    },10,Mint)
+                ])
+        ];
+    }
+
     TSharedRef<SWidget> RightRail()
     {
         const auto Rail = SNew(SVerticalBox)
@@ -541,6 +429,7 @@ private:
                     return PC.Opponent.IsEmpty() ? TEXT("") : TEXT("Race to the finish. Use J near your rival. Jump to dodge.");
                 }, 12, Chalk, 165)
             ]
+            + SVerticalBox::Slot().AutoHeight()[ReelPace()]
             + SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Center)
             [
                 SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
@@ -612,7 +501,9 @@ private:
                         if (!PC.Opponent.IsEmpty()) { return FString(TEXT("Ranked vs ")) + PC.Opponent + TEXT("    J to slow your rival, Space to dodge"); }
                         if (bShowNotice) { return PC.Notice; }
                         if (PC.bQueued) { return FString(TEXT("Finding a rival...")); }
-                        return FString(UTF8_TO_TCHAR(Dream::Objective(PC.Self))) + TEXT("    WASD   Space jump   J action");
+                        return FString(UTF8_TO_TCHAR(Dream::Objective(PC.Self))) +
+                            FString::Printf(TEXT("    WASD   Space jump   J action    3 stars at %d"),
+                                DreamTown::ReelGoal(PC.Self.level,3));
                     }, 13, Paper, 1040))
             ];
     }
@@ -730,6 +621,14 @@ private:
                 SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                 [Label(TEXT("Choose a door"), 20, Gold)]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,5,0,0)
+                [
+                    Read([](const FController& PC)
+                    {
+                        return FString::Printf(TEXT("Windy World     %d points     %d / 3 stars"),
+                            PC.Self.score,DreamTown::ReelStars(0,PC.Self.score));
+                    },13,Paper)
+                ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 15, 0, 0)
                 [
                     SNew(SHorizontalBox)
@@ -764,7 +663,7 @@ private:
                 + SOverlay::Slot()
                 [
                     SNew(SBox).Visibility(Show([](const FController& PC){ return PC.Self.outcome < 0; }))
-                    [Bedroom.Icon(384, 336)]
+                    [Bedroom.Icon(384, 288)]
                 ]
                 + SOverlay::Slot()
                 [
@@ -789,12 +688,25 @@ private:
                     return Dream::CountPages(PC.Self.pages) == 8 ? TEXT("Homework complete!") : TEXT("Page recovered!");
                 }, 26, Gold)
             ]
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 16)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 5)
             [
                 Read([](const FController& PC)
                 {
                     return FString::Printf(TEXT("Score   %d      Grade   %s"), PC.Self.score, UTF8_TO_TCHAR(Dream::Grade(PC.Self)));
                 }, 16, Paper)
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,0,0,12)
+            [
+                Read([](const FController& PC) -> FString
+                {
+                    const auto& R=PC.Self;
+                    if (R.outcome<=0) return TEXT("Your best run is safe.");
+                    const int32 Stars=DreamTown::ReelStars(R.level,R.score);
+                    if (Stars==3) return TEXT("Dream Reels     3 / 3 stars     Perfect reel!");
+                    if (!PC.bReplayAllowed) return FString::Printf(TEXT("Dream Reels     %d / 3 stars"),Stars);
+                    return FString::Printf(TEXT("Dream Reels     %d / 3 stars     Next at %d"),
+                        Stars,DreamTown::ReelTarget(R.level,R.score));
+                },13,Mint)
             ]
             + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
             [
@@ -876,14 +788,39 @@ private:
             ]
             + SOverlay::Slot()
             [
-                SNew(SBox).Visibility(Show([](const FController& PC){ return PC.bReady && !PC.bShowPlanet && !PC.bShowRaid && PC.Panel==5; }))
+                SNew(SBox).Visibility(Show([](const FController& PC){ return PC.bReady && !PC.bShowCrewGuide && !PC.bShowPlanet && !PC.bShowMidway && !PC.bShowFamily && !PC.bShowRaid && PC.Panel==5; }))
                 [MakeTownUI(Owner.Get())]
+            ]
+            + SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(Show([](const FController& PC){
+                    return PC.bReady && PC.bShowCrewGuide && PC.Panel==5 && !PC.bShowRaid;
+                }))
+                [MakeCrewGuideUI(Owner.Get())]
             ]
             + SOverlay::Slot()
             [
                 SNew(SBox).Visibility(Show([](const FController& PC)
                 { return PC.bReady && PC.bShowPlanet && !PC.bShowRaid; }))
                 [MakePlanetUI(Owner.Get())]
+            ]
+            + SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(Show([](const FController& PC)
+                { return PC.bReady && PC.bShowMidway && !PC.bShowNight && !PC.bShowRaid; }))
+                [MakeMidwayUI(Owner.Get())]
+            ]
+            + SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(Show([](const FController& PC)
+                { return PC.bReady && PC.bShowMidway && PC.bShowNight && !PC.bShowRaid; }))
+                [MakeNightUI(Owner.Get())]
+            ]
+            + SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(Show([](const FController& PC)
+                { return PC.bReady && PC.bShowFamily && !PC.bShowRaid; }))
+                [MakeFamilyUI(Owner.Get())]
             ]
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0,4,0,0)
             [

@@ -19,11 +19,11 @@ FString BotPath()
     return FPaths::ProjectSavedDir()/TEXT("SaveGames")/TEXT("PlayerBots.json");
 }
 
-constexpr int32 BotSaveFormat = 2;
+constexpr int32 BotSaveFormat = 9;
 
 bool PutBotTown(FJsonObject& Obj, const DreamTown::Town& In)
 {
-    if (!DreamTown::Valid(In)) return false;
+    if (In.nightScoutSeat || !DreamTown::Valid(In)) return false;
     DreamTown::Town Copy=In;
     TArray<TSharedPtr<FJsonValue>> Data;
     Data.Reserve(DreamTown::FieldCount);
@@ -45,19 +45,16 @@ bool GetBotTown(const FJsonObject& Obj, int32 Format, int32 Id, DreamTown::Town&
     else
     {
         const TArray<TSharedPtr<FJsonValue>>* Data=nullptr;
-        if (Format!=BotSaveFormat || !Obj.TryGetArrayField(TEXT("town"),Data) ||
-            !Data || Data->Num()!=DreamTown::FieldCount) return false;
-        bool bValid=true;
-        int32 Index=0;
-        DreamTown::Fields(Checked,[&](int& Value)
+        if (!Obj.TryGetArrayField(TEXT("town"),Data) || !Data) return false;
+        return DreamTown::RestoreFields(Out,Format,Data->Num(),[Data](int Index,int& Value)
         {
-            const auto& Item=(*Data)[Index++];
+            const auto& Item=(*Data)[Index];
             double N=0;
             if (!Item.IsValid() || Item->Type!=EJson::Number || !Item->TryGetNumber(N) ||
-                !(N>=0 && N<=1000000000.0) || N!=double(int32(N))) { bValid=false; return; }
+                !(N>=0 && N<=1000000000.0) || N!=double(int32(N))) return false;
             Value=int32(N);
+            return true;
         });
-        if (!bValid || Index!=Data->Num()) return false;
     }
     if (!DreamTown::Valid(Checked)) return false;
     Out=Checked;
@@ -77,7 +74,8 @@ bool Restore(const FString& File, TArray<FDreamSeat>& Result, bool* Newer=nullpt
     if (!Root->HasTypedField<EJson::Number>(TEXT("format")) ||
         !Root->TryGetNumberField(TEXT("format"),Version)) return false;
     if (Version>BotSaveFormat && Newer) *Newer=true;
-    if ((Version!=1 && Version!=BotSaveFormat) || !Root->HasTypedField<EJson::Number>(TEXT("count")) ||
+    if (!(Version>=1 && Version<=BotSaveFormat) || Version!=double(int32(Version)) ||
+        !Root->HasTypedField<EJson::Number>(TEXT("count")) ||
         !Root->TryGetNumberField(TEXT("count"),Expected) || !(Expected>=0 && Expected<=10000) ||
         !Root->TryGetArrayField(TEXT("bots"),Rows) || !Rows || double(Rows->Num())!=Expected) return false;
     const int32 Format=int32(Version), Count=Rows->Num();
@@ -197,6 +195,17 @@ bool ADreamWorldMode::SaveBots()
         bool bFuture=false;
         if (Restore(File,Check,&bFuture))
         {
+            if (Files.FileExists(*Backup))
+            {
+                // An older host must not rotate over a newer build's backup.
+                bool bFutureBackup=false;
+                Restore(Backup,Check,&bFutureBackup);
+                if (bFutureBackup)
+                {
+                    UE_LOG(LogTemp,Error,TEXT("Cannot rotate player bots over a newer backup. Saves left intact."));
+                    return false;
+                }
+            }
             if (Files.Copy(*Backup,*File,true,false)!=COPY_OK) return false;
         }
         else
@@ -236,6 +245,20 @@ bool FDreamBotTownDataTest::RunTest(const FString& Parameters)
     DreamTown::Town Old{}, Reloaded{};
     if (!TestTrue(TEXT("Migrate a legacy bot"), GetBotTown(*Row,1,91,Old))) return false;
     TestFalse(TEXT("Do not synthesize missing modern town data"), GetBotTown(*Row,BotSaveFormat,91,Reloaded));
+    Old.cash=738;
+    DreamTown::TodayOpen(Old,20223,true);
+    DreamTown::TodayAdvance(Old,1,85);
+    DreamTown::MidwayFinish(Old,1,3900,3,32);
+    TestEqual(TEXT("Award bot route stars"),DreamTown::FamilyFinish(Old,0,2,3300,1760),20);
+    Old.questStep=1; Old.shopOwned=0xfff; Old.shopDisplay=0x438;
+    Old.reelBest[2]=6130; Old.reelBest[8]=7850;
+    TestEqual(TEXT("Award bot night stars"),DreamTown::NightFinish(Old,3,AfterDark::Target(3,2)),16);
+    TestEqual(TEXT("Record a zero-score night round"),DreamTown::NightFinish(Old,6,0),0);
+    Old.expansion=3;
+    Old.kind[63]=6;
+    Old.level[63]=1;
+    Old.crew[5]=1;
+    Old.training[9]=9;
     if (!TestTrue(TEXT("Write valid bot town"), PutBotTown(*Row,Old))) return false;
     TestFalse(TEXT("Reject mixed schema"), GetBotTown(*Row,1,91,Reloaded));
     FString Text;
@@ -256,6 +279,46 @@ bool FDreamBotTownDataTest::RunTest(const FString& Parameters)
     Bad.SetNum(Bad.Num()-1);
     Decoded->SetArrayField(TEXT("town"),MoveTemp(Bad));
     TestFalse(TEXT("Reject truncated data"), GetBotTown(*Decoded,BotSaveFormat,91,Reloaded));
+    TArray<TSharedPtr<FJsonValue>> Previous=Row->GetArrayField(TEXT("town"));
+    Previous.SetNum(DreamTown::NightSaveFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestFalse(TEXT("Format 9 requires crew and land fields"),GetBotTown(*Decoded,BotSaveFormat,91,Reloaded));
+    TestTrue(TEXT("Format 8 keeps existing plays and starts with original lots and crew"),
+        GetBotTown(*Decoded,8,91,Reloaded) && Reloaded.nightPlays[6]==1 && Reloaded.nightBest[3]==AfterDark::Target(3,2) &&
+        !Reloaded.expansion && !Reloaded.kind[63] && !Reloaded.crew[5] && !Reloaded.training[9]);
+    Previous.SetNum(DreamTown::ReelSaveFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestFalse(TEXT("A format 8 bot needs all After Dark records"),GetBotTown(*Decoded,8,91,Reloaded));
+    TestTrue(TEXT("Format 7 preserves reels and starts with no night records"),GetBotTown(*Decoded,7,91,Reloaded) &&
+        Reloaded.reelBest[2]==6130 && Reloaded.reelBest[8]==7850 && !DreamTown::NightTotal(Reloaded) &&
+        !Reloaded.nightPlays[6] && !Reloaded.nightPending);
+    Previous.SetNum(DreamTown::StorySaveFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestFalse(TEXT("A format 7 bot needs the complete Dream Reels suffix"),GetBotTown(*Decoded,7,91,Reloaded));
+    TestTrue(TEXT("Format 6 keeps quests and shop without a reel record"),GetBotTown(*Decoded,6,91,Reloaded) &&
+        Reloaded.questStep==1 && Reloaded.shopOwned==0xfff && Reloaded.shopDisplay==0x438 &&
+        !DreamTown::ReelTotal(Reloaded) && !Reloaded.reelPending);
+    Previous.SetNum(DreamTown::FamilySaveFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestTrue(TEXT("Format 5 keeps all Road Trip records without a quest"),GetBotTown(*Decoded,5,91,Reloaded) &&
+        Reloaded.familyStars[0]==2 && Reloaded.familyBest[0]==3300 && !Reloaded.questStep && !Reloaded.shopOwned && !Reloaded.shopDisplay);
+    Previous.SetNum(DreamTown::TodaySaveFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestTrue(TEXT("Format 4 preserves daily progress and starts at route one"),GetBotTown(*Decoded,4,91,Reloaded) &&
+        Reloaded.todayDay==Old.todayDay && Reloaded.todayProgress[1]==Old.todayProgress[1] &&
+        Reloaded.midBest[1]==3900 && !DreamTown::FamilyTotal(Reloaded));
+    Previous.SetNum(DreamTown::MidwayFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestTrue(TEXT("Format 3 preserves booth progress"),GetBotTown(*Decoded,3,91,Reloaded) &&
+        Reloaded.midBest[1]==3900 && !Reloaded.todayDay);
+    Previous.SetNum(DreamTown::LegacyFieldCount);
+    Decoded->SetArrayField(TEXT("town"),Previous);
+    TestFalse(TEXT("Reject version mismatch"),GetBotTown(*Decoded,BotSaveFormat,91,Reloaded));
+    TestTrue(TEXT("Format 2 preserves bot town"),GetBotTown(*Decoded,2,91,Reloaded) &&
+        Reloaded.cash==738 && !DreamTown::HasMidway(Reloaded));
+    Previous.SetNum(DreamTown::LegacyFieldCount-1);
+    Decoded->SetArrayField(TEXT("town"),MoveTemp(Previous));
+    TestFalse(TEXT("Reject truncated legacy bot"),GetBotTown(*Decoded,2,91,Reloaded));
     return true;
 }
 #endif

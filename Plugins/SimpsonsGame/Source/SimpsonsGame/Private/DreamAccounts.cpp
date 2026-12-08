@@ -21,7 +21,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogDreamAccounts, Log, All);
 
 namespace DreamAuth
 {
-constexpr int32 CurrentFormat = 2;
+constexpr int32 CurrentFormat = 9;
 constexpr int32 NonceDigits = 64;
 constexpr int32 PublicDigits = 144;
 constexpr int32 RegistrationDigits = PublicDigits + NonceDigits;
@@ -44,22 +44,20 @@ static bool CanHost(const AActor* Actor)
 // depend on an engine/compiler's native struct layout for persistent game state.
 static bool WriteTown(const DreamTown::Town& In, TArray<int32>& Data)
 {
-    if (!DreamTown::Valid(In)) return false;
+    if (In.nightScoutSeat || !DreamTown::Valid(In)) return false;
     DreamTown::Town Copy = In;
     Data.Reset(DreamTown::FieldCount);
     DreamTown::Fields(Copy, [&Data](int& Value){ Data.Add(Value); });
     return Data.Num() == DreamTown::FieldCount;
 }
 
-static bool ReadTown(const TArray<int32>& Data, DreamTown::Town& Out)
+static bool ReadTown(const TArray<int32>& Data, DreamTown::Town& Out, int32 Format=CurrentFormat)
 {
-    if (Data.Num() != DreamTown::FieldCount) return false;
-    DreamTown::Town Temp{};
-    int32 I = 0;
-    DreamTown::Fields(Temp, [&](int& Value){ Value = Data[I++]; });
-    if (I != Data.Num() || !DreamTown::Valid(Temp)) return false;
-    Out = Temp;
-    return true;
+    return DreamTown::RestoreFields(Out,Format,Data.Num(),[&Data](int Index,int& Value)
+    {
+        Value=Data[Index];
+        return true;
+    });
 }
 
 static bool FirstTown(FDreamAccountRecord& Record)
@@ -70,6 +68,13 @@ static bool FirstTown(FDreamAccountRecord& Record)
     const int32 Seed = 1 + int32(FCrc::StrCrc32(*Record.Profile.Name) % 1000000u);
     DreamTown::Start(Initial, Seed);
     return WriteTown(Initial, Record.TownData);
+}
+
+static bool MigrateTown(FDreamAccountRecord& Record, int32 Format)
+{
+    if (Format==1) return FirstTown(Record);
+    DreamTown::Town Existing{};
+    return Format>=2 && Format<CurrentFormat && ReadTown(Record.TownData,Existing,Format) && WriteTown(Existing,Record.TownData);
 }
 
 static int32 Nibble(TCHAR Ch)
@@ -481,14 +486,14 @@ UDreamAccounts* UDreamAccounts::OpenSlots(AActor* Host,const FGuid& Group)
             UE_LOG(LogDreamAccounts, Error, TEXT("A newer account format exists in %s. Refusing to overwrite it."), *AccountSlot);
             return nullptr;
         }
-        if (Loaded && Loaded->Format == 1)
+        if (Loaded && Loaded->Format>=1 && Loaded->Format<CurrentFormat)
         {
             // Only legacy payloads may have no town. Upgrade in memory and retain
             // the source slot until the next A/B checkpoint succeeds.
             bool bMigrated = true;
             for (auto& Pair : Loaded->Records)
             {
-                if (!FirstTown(Pair.Value)) { bMigrated = false; break; }
+                if (!MigrateTown(Pair.Value,Loaded->Format)) { bMigrated = false; break; }
             }
             if (bMigrated) Loaded->Format = CurrentFormat;
         }
@@ -625,6 +630,72 @@ bool FDreamCredentialTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Town round trip"), WriteTown(Restored, Again) && Again == Legacy.TownData);
     Again.SetNum(Again.Num()-1);
     TestFalse(TEXT("Reject incomplete town"), ReadTown(Again, Restored));
+    DreamTown::MidwayFinish(Restored,1,3200,3,38);
+    if (!TestTrue(TEXT("Prepare previous release account"),WriteTown(Restored,Legacy.TownData))) return false;
+    Legacy.TownData.SetNum(DreamTown::MidwayFieldCount);
+    if (!TestTrue(TEXT("Upgrade a format 3 account"),MigrateTown(Legacy,3) &&
+        ReadTown(Legacy.TownData,Restored) && Restored.midBest[1]==3200 && !Restored.todayDay)) return false;
+    DreamTown::TodayOpen(Restored,20223,true);
+    DreamTown::TodayAdvance(Restored,1,1000);
+    if (!TestTrue(TEXT("Prepare a format 4 save"),WriteTown(Restored,Legacy.TownData))) return false;
+    Legacy.TownData.SetNum(DreamTown::TodaySaveFieldCount);
+    if (!TestTrue(TEXT("Preserve paid daily progress on upgrade"),MigrateTown(Legacy,4) &&
+        ReadTown(Legacy.TownData,Restored) && DreamTown::TodayCompleted(Restored)==1 &&
+        Restored.midBest[1]==3200 && !DreamTown::FamilyTotal(Restored))) return false;
+    TestTrue(TEXT("Restore route progress and prevent a second award"),
+        DreamTown::FamilyFinish(Restored,0,2,725,1300)==20 && WriteTown(Restored,Legacy.TownData) &&
+        ReadTown(Legacy.TownData,Restored) && DreamTown::FamilyUnlocked(Restored,1) &&
+        Restored.familyBest[0]==725 && Restored.familyTicks[0]==1300 &&
+        DreamTown::FamilyFinish(Restored,0,2,725,1300)==0);
+    Legacy.TownData.SetNum(DreamTown::FamilySaveFieldCount);
+    if (!TestTrue(TEXT("Keep route records when upgrading a format 5 account"),MigrateTown(Legacy,5) &&
+        ReadTown(Legacy.TownData,Restored) && Restored.familyStars[0]==2 &&
+        Restored.familyBest[0]==725 && !Restored.questStep)) return false;
+    Restored.questStep=1; Restored.shopOwned=0xfff; Restored.shopDisplay=0x743;
+    TestTrue(TEXT("Preserve active quest and shop display on an account"),WriteTown(Restored,Legacy.TownData) &&
+        ReadTown(Legacy.TownData,Restored) && Restored.questStep==1 &&
+        Restored.shopOwned==0xfff && Restored.shopDisplay==0x743);
+    Legacy.TownData.SetNum(DreamTown::StorySaveFieldCount);
+    if (!TestTrue(TEXT("Keep campaign and lawn when upgrading a format 6 account"),
+        MigrateTown(Legacy,6) && ReadTown(Legacy.TownData,Restored) && Restored.questStep==1 &&
+        Restored.shopOwned==0xfff && Restored.shopDisplay==0x743 && !DreamTown::ReelTotal(Restored))) return false;
+    Restored.reelBest[1]=5825; Restored.reelBest[8]=7750;
+    if (!TestTrue(TEXT("Preserve nonconsecutive Dream Reels scores"),
+        WriteTown(Restored,Legacy.TownData) && ReadTown(Legacy.TownData,Restored) &&
+        Restored.reelBest[1]==5825 && Restored.reelBest[8]==7750 && !Restored.reelBest[0])) return false;
+    Legacy.TownData.SetNum(DreamTown::ReelSaveFieldCount);
+    if (!TestTrue(TEXT("Format 7 keeps reel records with an empty After Dark ledger"),
+        MigrateTown(Legacy,7) && ReadTown(Legacy.TownData,Restored) &&
+        Restored.reelBest[1]==5825 && Restored.reelBest[8]==7750 && !DreamTown::NightTotal(Restored))) return false;
+    Restored.tickets=DreamTown::MaxTickets;
+    const int Top=AfterDark::Target(6,3);
+    if (!TestTrue(TEXT("Bank a first marathon win, then reload without paying for it twice"),
+        DreamTown::NightFinish(Restored,6,Top)==24 && WriteTown(Restored,Legacy.TownData) &&
+        ReadTown(Legacy.TownData,Restored) && Restored.nightBest[6]==Top && Restored.nightPending==24 &&
+        DreamTown::NightFinish(Restored,6,Top)==0 && Restored.nightPlays[6]==2)) return false;
+    Legacy.TownData.SetNum(DreamTown::NightSaveFieldCount);
+    if (!TestTrue(TEXT("A v8 town retains After Dark and starts with no new crew or land"),
+        MigrateTown(Legacy,8) && ReadTown(Legacy.TownData,Restored) && Restored.nightBest[6]==Top &&
+        Restored.nightPending==24 && !Restored.crew[6] && !Restored.training[7] && !Restored.expansion)) return false;
+    Restored.expansion=3;
+    Restored.kind[63]=2;
+    Restored.level[63]=1;
+    Restored.crew[6]=1;
+    Restored.training[7]=7;
+    if (!TestTrue(TEXT("Save and restore an outer lot, a trained courier and a pending recruit"),
+        WriteTown(Restored,Legacy.TownData) && ReadTown(Legacy.TownData,Restored) && Restored.expansion==3 &&
+        Restored.kind[63]==2 && Restored.level[63]==1 && Restored.crew[6]==1 && Restored.training[7]==7)) return false;
+    Legacy.TownData.SetNum(DreamTown::LegacyFieldCount);
+    Legacy.TownData[0]=736;
+    const TArray<int32> OriginalTown=Legacy.TownData;
+    TestFalse(TEXT("No implicit downgrade of a truncated save"),ReadTown(Legacy.TownData,Restored));
+    if (!TestTrue(TEXT("Upgrade a format 2 account"),MigrateTown(Legacy,2) && ReadTown(Legacy.TownData,Restored))) return false;
+    TestTrue(TEXT("Keep old town, profile and fresh booths"),Restored.cash==736 && Legacy.Profile.RP==1170 &&
+        !DreamTown::HasMidway(Restored));
+    Legacy.TownData.SetNum(DreamTown::LegacyFieldCount);
+    TestTrue(TEXT("Keep all original fields"),Legacy.TownData==OriginalTown);
+    Legacy.TownData.SetNum(DreamTown::LegacyFieldCount-1);
+    TestFalse(TEXT("Refuse damaged format 2 town"),MigrateTown(Legacy,2));
     const FString Salt = TEXT("000102030405060708090A0B0C0D0E0F");
     const FString Nonce = Salt + TEXT("101112131415161718191A1B1C1D1E1F");
     FString Proof, Verifier;

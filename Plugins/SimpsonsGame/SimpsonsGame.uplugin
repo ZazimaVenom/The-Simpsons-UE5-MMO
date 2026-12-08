@@ -1,9 +1,9 @@
 {
   "FileVersion": 3,
-  "Version": 5,
-  "VersionName": "0.5.0",
-  "FriendlyName": "The Simpsons UE5",
-  "Description": "Springfield home towns, a shared animated planet, outposts, a tabbed adventure map, nine side adventures, ranked races, live town invasions and editor setup.",
+  "Version": 13,
+  "VersionName": "0.13.0",
+  "FriendlyName": "The Simpsons NXT",
+  "Description": "Springfield Block Party with ten trainable crew roles and three town expansions, Springfield After Dark with six arcade games and a marathon, Dream Reels, Springfield Stories with 25 guided quests, Springfield Exchange shop, town decorations, Family Road Trip, ten courses, five playable Simpsons, six landmark unlocks, Springfield Today daily challenges, NXT title screen, Dreamscapes backgrounds, Krustyland midway games and rewards, Springfield home towns, a shared animated planet, outposts, a tabbed adventure map, nine side adventures, ranked races, live town invasions and editor setup.",
   "Category": "Gameplay",
   "CanContainContent": false,
   "SupportedTargetPlatforms": [

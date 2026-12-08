@@ -87,7 +87,7 @@ void TestManagement()
     Rejected(t,2,HQ(t),0,Limit);
     t.crew[0]+=Capacity(t)-Reserved(t);
     Rejected(t,5,0,0,FullCrew);
-    for (int p=0;p<Plots;++p) if (t.kind[p]==5) Rejected(t,4,p,0,Rehouse);
+    for (int p=0;p<Lots(t);++p) if (t.kind[p]==5) Rejected(t,4,p,0,Rehouse);
     t.cash=MaxCash; t.donuts=MaxDonuts;
     Tick(t,Payday);
     Rejected(t,6,0,0,FullWallet);
@@ -119,7 +119,7 @@ void TestRaids()
     assert(DreamRaid::Begin(raid,x,freshB)!=0 && DreamRaid::Begin(raid,freshA,y)!=0);
     Tick(x,x.cooldown); Tick(y,y.shield);
     assert(!DreamRaid::Begin(raid,x,y));
-    x.crew[0]=x.crew[1]=x.crew[2]=0;
+    for (int& count:x.crew) count=0;
     DreamRaid::State empty{};
     assert(DreamRaid::Begin(empty,x,y)!=0);
 }
@@ -168,6 +168,7 @@ void TestTowns()
     std::vector<Battle> activeRaids;
     std::array<bool,count> busy{};
     int wins=0,holds=0,validRaids=0;
+    std::array<int,Roles> deployed{};
     constexpr int seconds=1800;
     for (int now=1;now<=seconds;++now)
     {
@@ -211,6 +212,7 @@ void TestTowns()
             auto& a=towns[std::size_t(i)]; auto& b=towns[std::size_t(j)];
             const auto result=DreamRaid::Settle(raid,a,b);
             assert(!result.error && Valid(a) && Valid(b));
+            for (int r=0;r<Roles;++r) deployed[r]+=raid.deployed[r];
             ++validRaids;
             if (result.won) ++wins; else ++holds;
             const auto first=std::size_t(result.won ? i:j),second=std::size_t(result.won ? j:i);
@@ -221,6 +223,7 @@ void TestTowns()
         }
     }
     assert(activeRaids.empty());
+    for (int n:deployed) assert(n>0); // each role actually invaded in a live bot match
     int totalRP=0,active=0,three=0,seen=0;
     for (int i=0;i<count;++i)
     {
@@ -246,7 +249,7 @@ void TestTowns()
         assert(Valid(t) && Grade(t,1)==3);
     }
     std::printf("PASS 1,000 towns over 1,800 simulated seconds. %d raids, %d attacker wins, %d defensive holds. "
-                "%d reached house level 3, all 1,000 after recovery. All invaded. RP balanced.\n",validRaids,wins,holds,three);
+                "%d reached house level 3, all 1,000 after recovery. All ten roles deployed. All towns invaded. RP balanced.\n",validRaids,wins,holds,three);
 }
 }
 int main()

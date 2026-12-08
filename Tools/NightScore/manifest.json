@@ -1,0 +1,53 @@
+{
+  "source": "Original Springfield After Dark score and effects. See Tools/NightScore.",
+  "files": [
+    {
+      "file": "Night_Theme.wav",
+      "frames": 512000,
+      "loop": true,
+      "sha256": "bc8c8f7681bdea9ddde59df7b769ea98cabea47477846d9108f124942360625b"
+    },
+    {
+      "file": "Night_Jazz.wav",
+      "frames": 512000,
+      "loop": true,
+      "sha256": "fc6df6488ce021825bc88836ed01205e555f583ff0b84706d1e99133c4de9ce2"
+    },
+    {
+      "file": "Night_Win.wav",
+      "frames": 48000,
+      "loop": false,
+      "sha256": "8889b96e9157b1716e35f6fc32029fc99cc106152ed7112768e1ad81657f9fc6"
+    },
+    {
+      "file": "Night_Miss.wav",
+      "frames": 7680,
+      "loop": false,
+      "sha256": "b03cc3650f8bb159b3c4729ed07c65be2634dca261d75850ed3369334ad67d84"
+    },
+    {
+      "file": "Night_Note0.wav",
+      "frames": 10880,
+      "loop": false,
+      "sha256": "bd6a2e311bab02353b353914df4db7dd42acf7b037a0fd757be715ee6eaba47c"
+    },
+    {
+      "file": "Night_Note1.wav",
+      "frames": 10880,
+      "loop": false,
+      "sha256": "454aa1ba6e6bbb9a462b378194141dbf39a7739a6bf4fa124c8eac1e6c33c3f4"
+    },
+    {
+      "file": "Night_Note2.wav",
+      "frames": 10880,
+      "loop": false,
+      "sha256": "cc07c6063cb04f4bc53ff482bb8f1e837bdd88463ad2f3dffaec958f17da001e"
+    },
+    {
+      "file": "Night_Note3.wav",
+      "frames": 10880,
+      "loop": false,
+      "sha256": "2b7c125b863aa838c2c70b5d144a42d4a427a5e1aab0de5e6f0028e78e75c012"
+    }
+  ]
+}

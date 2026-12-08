@@ -1,5 +1,8 @@
 #include "WorldMapUI.h"
 #include "DreamHost.h"
+#include "DreamBackdrop.h"
+#include "MidwayArt.h"
+#include "DreamSettings.h"
 #include "InputCoreTypes.h"
 #include "Layout/Geometry.h"
 #include "Math/TransformCalculus2D.h"
@@ -333,16 +336,31 @@ public:
         ADreamController* PC = Owner.Get();
         if (!PC || PC->Panel != 1) return;
         if (!bLoaded) LoadArt();
+        const bool bShowPaintings=GetDefault<UDreamSettings>()->bRemasteredBackgrounds;
+        if (bShowPaintings!=bIllustratedCards)
+        {
+            bIllustratedCards=bShowPaintings;
+            for (FIcon& Card : Scenes)
+            {
+                Card.Brush.SetResourceObject(nullptr);
+                Card.Texture.Reset(nullptr);
+            }
+            ShownLevel=-1;
+        }
         PC->MapTab = FMath::Clamp(PC->MapTab,0,TabCount-1);
         const int32 Tab = PC->MapTab;
         PC->MapSelection = FMath::Clamp(PC->MapSelection,First[Tab],Last[Tab]);
         // The census and feedback use live attributes. Neither should steal
         // pointer capture or restart the route animation on a network update.
         const int32 Flags = (PC->bCanResume ? 1 : 0) | (PC->bTravelPending ? 2 : 0)
-            | (PC->bReplayAllowed ? 4 : 0) | (PC->bReady ? 8 : 0) | (PC->Opponent.IsEmpty() ? 16 : 0);
-        if (Tab != ShownTab || ShownLevel != PC->MapSelection || ShownFlags != Flags ||
+            | (PC->bReplayAllowed ? 4 : 0) | (PC->bReady ? 8 : 0) | (PC->Opponent.IsEmpty() ? 16 : 0) | (PC->bReelGallery ? 32 : 0);
+        const int32 Earned=DreamTown::ReelTotal(PC->Town);
+        const int32 Best=PC->Town.reelBest[PC->MapSelection];
+        if (Earned!=ShownStars || Best!=ShownBest || Tab != ShownTab || ShownLevel != PC->MapSelection || ShownFlags != Flags ||
             ShownPages != PC->Self.pages || ShownUnlocks != PC->Self.unlocks || ShownRun != PC->Self.level)
         {
+            ShownStars=Earned;
+            ShownBest=Best;
             ShownTab = Tab;
             ShownLevel = PC->MapSelection;
             ShownFlags = Flags;
@@ -358,24 +376,23 @@ private:
     TSharedPtr<SBox> ContentBox;
     FButtonStyle Faces[FaceCount], ClearFace;
     FIcon Atlas, Homework, Scenes[Dream::LevelCount], Heroes[Dream::LevelCount];
-    bool bLoaded = false;
+    FIcon Posters[Dream::LevelCount], Cover, Moon;
+    bool bLoaded = false, bIllustratedCards = false;
+    FMidwayArt Awards;
+    int32 ShownStars=-1, ShownBest=-1;
     int32 ShownTab = -1, ShownLevel = -1, ShownFlags = -1, ShownPages = -1, ShownUnlocks = -1, ShownRun = -1;
 
     void LoadArt()
     {
-        constexpr const TCHAR* Scenery[] = {
-            TEXT("Street"),TEXT("Bartman"),TEXT("City"),TEXT("Tower"),TEXT("Blood"),
-            TEXT("Temple"),TEXT("Temple2"),TEXT("Itchy"),TEXT("Itchy2")
-        };
         constexpr const TCHAR* Forms[] = {
             TEXT("Bart"),TEXT("HeroBart"),TEXT("Bartzilla"),TEXT("TowerBart"),TEXT("BloodBart"),
             TEXT("TempleBart"),TEXT("TempleBart"),TEXT("ItchyBart"),TEXT("ItchyBart")
         };
+        Awards.Load();
         Atlas.Load(TEXT("DreamAtlas"));
         Homework.Load(TEXT("Page"));
         for (int32 Id=0; Id<Dream::LevelCount; ++Id)
         {
-            Scenes[Id].Load(Scenery[Id]);
             Heroes[Id].Load(Forms[Id]);
         }
         bLoaded = true;
@@ -409,6 +426,22 @@ private:
         return Button(Fit(Caption(Text,Size,Color),HAlign_Center),Style,Height,MoveTemp(Op),Enabled);
     }
 
+    FWidget Stars(int32 Earned,float Size) const
+    {
+        if (!Awards.Icon(9)) return Caption(FString::Printf(TEXT("%d / 3"),Earned),11,Gold);
+        TSharedRef<SHorizontalBox> Strip=SNew(SHorizontalBox);
+        for (int32 Dot=0; Dot<3; ++Dot)
+            Strip->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(1,0)
+            [
+                SNew(SBox).WidthOverride(Size).HeightOverride(Size)
+                [
+                    SNew(SImage).Image(Awards.Icon(9))
+                    .ColorAndOpacity(FLinearColor(1.f,1.f,1.f,Dot<Earned ? 1.f : .25f))
+                ]
+            ];
+        return Strip;
+    }
+
     FWidget Header(const ADreamController& PC)
     {
         TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
@@ -424,6 +457,19 @@ private:
                 return FString::Printf(TEXT("%d / 8 pages    Grade %s"),Dream::CountPages(Current->Self.pages),
                     UTF8_TO_TCHAR(Dream::Grade(Current->Self)));
             },15,Paper))
+        ];
+        Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,10,0)
+        [
+            SNew(SBox).WidthOverride(162)
+            [
+                Action(PC.bReelGallery ? FString(TEXT("R   WORLD MAP")) :
+                    FString::Printf(TEXT("R   REELS   %d / 27"),DreamTown::ReelTotal(PC.Town)),
+                    PC.bReelGallery ? Yellow : Green,46,[Weak=Owner]()
+                    {
+                        if (auto* Current=Weak.Get(); AcceptsInput(Current))
+                            Current->bReelGallery=!Current->bReelGallery;
+                    },12)
+            ]
         ];
         if (PC.bCanResume)
         {
@@ -513,6 +559,7 @@ private:
             const FLinearColor Fore = Selected || Done ? Ink : Paper;
             const FLinearColor Detail = Selected || Done ? Ink : Open ? Mint : Chalk;
             const FString Status = !Open ? TEXT("Locked") : Done ? TEXT("Cleared") : TEXT("Open");
+            const int32 Marks=DreamTown::ReelStars(Id,PC.Town.reelBest[Id]);
             const auto Choose = [Weak=Owner,Id]()
             {
                 if (auto* Current = Weak.Get(); AcceptsInput(Current))
@@ -545,10 +592,15 @@ private:
                         ]
                         +SVerticalBox::Slot().AutoHeight()
                         [
-                            Fit(Read([Weak=Owner,Id,Status]()
-                            {
-                                return Status+TEXT("  /  ")+Population(Weak.Get(),Id);
-                            },9,Detail),HAlign_Center)
+                            Fit(SNew(SHorizontalBox)
+                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,4,0)
+                                [
+                                    Marks ? Stars(Marks,13.f) : Caption(Status,9,Detail)
+                                ]
+                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                                [
+                                    Read([Weak=Owner,Id](){ return Population(Weak.Get(),Id); },9,Detail)
+                                ],HAlign_Center)
                         ],Style,PinHeight,Choose)
                 ]
             ];
@@ -556,8 +608,94 @@ private:
         return Map;
     }
 
-    FWidget Preview(int32 Id)
+    FIcon* Poster(const ADreamController& PC,int32 Id)
     {
+        if (Id<0 || Id>=Dream::LevelCount || !DreamTown::ReelStars(Id,PC.Town.reelBest[Id])) return nullptr;
+        FIcon& Card=Posters[Id];
+        if (!Card.Texture.IsValid()) Card.Load(*FString::Printf(TEXT("Reel_%d"),Id+1));
+        return Card.Texture.IsValid() ? &Card : nullptr;
+    }
+
+    FWidget Album(const ADreamController& PC)
+    {
+        const int32 Id=PC.MapSelection;
+        const int32 Earned=DreamTown::ReelStars(Id,PC.Town.reelBest[Id]);
+        const int32 Total=DreamTown::ReelTotal(PC.Town);
+        TSharedRef<SHorizontalBox> Strip=SNew(SHorizontalBox);
+        int32 Count=0;
+        for (int32 SlotId=0;SlotId<Dream::LevelCount;++SlotId)
+        {
+            const int32 Rank=DreamTown::ReelStars(SlotId,PC.Town.reelBest[SlotId]);
+            if (Rank) ++Count;
+            const FString Number=FString::Printf(TEXT("%02d"),SlotId+1);
+            Strip->AddSlot().FillWidth(1).Padding(2,0)
+            [
+                Button(SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                    [Caption(Number,12,Id==SlotId || Rank ? Ink : Paper)]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Stars(Rank,14)],
+                    Id==SlotId ? Yellow : Rank ? Green : Blue,54,[Weak=Owner,SlotId]()
+                    {
+                        if (auto* Current=Weak.Get(); AcceptsInput(Current) && Current->bReelGallery)
+                        {
+                            if (SlotId<First[Current->MapTab] || SlotId>Last[Current->MapTab]) SelectTab(*Current,0);
+                            Current->MapSelection=SlotId;
+                            Current->MapNotice.Reset();
+                        }
+                    })
+            ];
+        }
+        FIcon* PrintArt=Poster(PC,Id);
+        if (!PrintArt)
+        {
+            FIcon& Placeholder=Total==0 ? Cover : Moon;
+            if (!Placeholder.Texture.IsValid()) Placeholder.Load(Total==0 ? TEXT("Title") : TEXT("Night"));
+            PrintArt=&Placeholder;
+        }
+        const FString Help=Earned ? FString::Printf(TEXT("POSTER %02d     /     %s"),Id+1,*DreamLevelName(Id)) :
+            Id==0 ? FString(TEXT("Reach the dream doors to collect this poster.")) :
+            FString(TEXT("Finish "))+DreamLevelName(Id)+TEXT(" to collect this poster.");
+        return Pad(Navy,FMargin(12,10),
+            SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)[Caption(TEXT("DREAM REELS"),18,Gold)]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [Caption(FString::Printf(TEXT("%d / 9 posters     %d / 27 stars"),Count,Total),13,Mint)]
+            ]
+            +SVerticalBox::Slot().FillHeight(1).Padding(0,7)
+            [
+                Pad(Ink,FMargin(3),PrintArt->Show(MapWidth-30,402))
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(2,0,2,7)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)[Fit(Caption(Help,13,Paper))]
+                +SHorizontalBox::Slot().AutoWidth()[Stars(Earned,20)]
+            ]
+            +SVerticalBox::Slot().AutoHeight()[Strip]);
+    }
+
+    FWidget Preview(const ADreamController& PC,int32 Id)
+    {
+        if (!PC.bReelGallery)
+        {
+            if (FIcon* Card=Poster(PC,Id))
+                return Pad(Ink,FMargin(3),Card->Show(316,158));
+        }
+        constexpr const TCHAR* Scenery[] = {
+            TEXT("Street"),TEXT("Bartman"),TEXT("City"),TEXT("Tower"),TEXT("Blood"),
+            TEXT("Temple"),TEXT("Temple2"),TEXT("Itchy"),TEXT("Itchy2")
+        };
+        // The map only needs the selected card. ScaleToFill centre-crops
+        // wide, square and upright paintings without distorting the art.
+        if (!Scenes[Id].Texture.IsValid())
+        {
+            if (bIllustratedCards)
+                Scenes[Id].Load(UTF8_TO_TCHAR(DreamBackdrop::Name(Id,0)));
+            if (!Scenes[Id].Texture.IsValid()) Scenes[Id].Load(Scenery[Id]);
+        }
         TSharedRef<SOverlay> Scene = SNew(SOverlay);
         if (Scenes[Id].Texture.IsValid())
         {
@@ -570,7 +708,31 @@ private:
         Scene->AddSlot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(0,0,0,12)
             [Heroes[Id].Show(104,106)];
         return Pad(Ink,FMargin(3),
-            SNew(SBox).HeightOverride(182).Clipping(EWidgetClipping::ClipToBounds)[Scene]);
+            SNew(SBox).HeightOverride(164).Clipping(EWidgetClipping::ClipToBounds)[Scene]);
+    }
+
+    FWidget ReelCard(const ADreamController& PC, int32 Id) const
+    {
+        const int32 Best=PC.Town.reelBest[Id];
+        const int32 Mark=DreamTown::ReelStars(Id,Best);
+        const int32 Goal=DreamTown::ReelTarget(Id,Best);
+        const FString Target=Mark==3 ? FString(TEXT("All three stars collected!")) :
+            !Mark ? FString(Id==0 ? TEXT("Reach the doors for a star and poster.") :
+                                    TEXT("Finish for a star and a poster.")) :
+            FString::Printf(TEXT("Next star at %d points    %d to go"),Goal,Goal-Best);
+        const FString Record=Best ? FString::Printf(TEXT("Best   %d"),Best) :
+            FString::Printf(TEXT("+%d tickets / star"),DreamTown::ReelStarTickets);
+        return Pad(Navy,FMargin(9,5),
+            SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Stars(Mark,21.f)]
+                +SHorizontalBox::Slot().FillWidth(1).Padding(7,0).VAlign(VAlign_Center)
+                [Fit(Caption(TEXT("DREAM REELS"),11,Gold))]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Caption(Record,10,Mint)]
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)[Fit(Caption(Target,11,Paper))]);
     }
 
     FWidget Details(const ADreamController& PC)
@@ -606,7 +768,7 @@ private:
             [
                 SNew(SBox).HeightOverride(37)[Fit(Caption(DreamLevelName(Id),21,Paper))]
             ]
-            +SVerticalBox::Slot().AutoHeight()[Preview(Id)]
+            +SVerticalBox::Slot().AutoHeight()[Preview(PC,Id)]
             +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,5)
             [
                 SNew(SHorizontalBox)
@@ -617,9 +779,10 @@ private:
             [
                 Fit(Caption(Hint,14,Paper,325))
             ]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,8)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[ReelCard(PC,Id)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,6)
             [
-                SNew(SBox).HeightOverride(54)
+                SNew(SBox).HeightOverride(36)
                 [
                     Fit(Read([Weak=Owner,Id]()
                     {
@@ -628,11 +791,17 @@ private:
                         if (!Current->MapNotice.IsEmpty()) return Current->MapNotice;
                         if (Current->bCanResume)
                             return FString(TEXT("Starting a level replaces your paused run."));
-                        if (Id == 0) return FString(TEXT("Dodge traffic and use J to spit seeds."));
+                        if (Current->Town.reelPending)
+                            return FString::Printf(TEXT("%d reel tickets held. Spend to make room."),Current->Town.reelPending);
                         if (!Dream::CanEnter(Current->Self,Id)) return FString(UTF8_TO_TCHAR(Dream::Hint(Id)));
-                        if (Id == 2 || Id == 5 || Id == 7)
+                        if (Id==0 && !Current->Town.reelBest[Id]) return FString(TEXT("Dodge traffic and use J to spit seeds."));
+                        if (DreamTown::ReelTotal(Current->Town)==DreamTown::ReelCount*3)
+                            return FString(TEXT("Full collection! You earned all 27 stars."));
+                        if ((Id==2 || Id==5 || Id==7) && !Dream::CanEnter(Current->Self,Id+1))
                             return FString::Printf(TEXT("Next stop  /  %s"),*DreamLevelName(Id+1));
-                        return FString::Printf(TEXT("Best score   %d"),Current->Self.best);
+                        if (DreamTown::ReelStars(Id,Current->Town.reelBest[Id])==3)
+                            return FString(TEXT("Try another dream for more stars."));
+                        return FString::Printf(TEXT("Each new star earns %d tickets for the shop."),DreamTown::ReelStarTickets);
                     },11,Chalk,325))
                 ]
             ]
@@ -675,7 +844,7 @@ private:
                 [
                     Pad(Ink,FMargin(4),
                         SNew(SBox).WidthOverride(MapWidth).HeightOverride(MapHeight)
-                        .Clipping(EWidgetClipping::ClipToBounds)[BoardMap(PC)])
+                        .Clipping(EWidgetClipping::ClipToBounds)[PC.bReelGallery ? Album(PC) : BoardMap(PC)])
                 ]
                 +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)[Details(PC)]
             ]);
@@ -698,7 +867,8 @@ void HandleWorldMapInput(ADreamController* PC)
     const int32 Tab = FMath::Clamp(PC->MapTab,0,TabCount-1);
     PC->MapTab = Tab;
     PC->MapSelection = FMath::Clamp(PC->MapSelection,First[Tab],Last[Tab]);
-    if (PC->WasInputKeyJustPressed(EKeys::Q)) SelectTab(*PC,Tab-1);
+    if (PC->WasInputKeyJustPressed(EKeys::R)) PC->bReelGallery=!PC->bReelGallery;
+    else if (PC->WasInputKeyJustPressed(EKeys::Q)) SelectTab(*PC,Tab-1);
     else if (PC->WasInputKeyJustPressed(EKeys::E)) SelectTab(*PC,Tab+1);
     else if (PC->WasInputKeyJustPressed(EKeys::Left))
     {
@@ -724,6 +894,8 @@ bool FDreamWorldMapLayoutTest::RunTest(const FString& Parameters)
     using namespace WorldAtlas;
     TestTrue(TEXT("Overview contains every destination"),First[0]==0 && Last[0]==Dream::LevelCount-1);
     TestTrue(TEXT("Windy World is the start"),Parent[0]==-1);
+    DreamTown::Town Album{};
+    DreamTown::Start(Album,31);
     for (int32 Id=0; Id<Dream::LevelCount; ++Id)
     {
         const FString Name = DreamLevelName(Id);
@@ -740,6 +912,10 @@ bool FDreamWorldMapLayoutTest::RunTest(const FString& Parameters)
             TestTrue(Name+TEXT(" separated from ")+DreamLevelName(Prev),
                 FMath::Abs(Delta.X)>=PinWidth || FMath::Abs(Delta.Y)>=PinHeight);
         }
+        const int32 Target=DreamTown::ReelGoal(Id,3);
+        TestEqual(Name+TEXT(" first clear"),DreamTown::ReelFinish(Album,Id,Target),3*DreamTown::ReelStarTickets);
+        TestEqual(Name+TEXT(" repeat clear"),DreamTown::ReelFinish(Album,Id,Target),0);
+        TestEqual(Name+TEXT(" next target closes at three stars"),DreamTown::ReelTarget(Id,Target),0);
         if (Id==0) continue;
         const int32 Prerequisite = Id==3 || Id==6 || Id==8 ? Id-1 : 0;
         if (!TestEqual(Name+TEXT(" prerequisite"),Parent[Id],Prerequisite)) return false;
@@ -751,6 +927,7 @@ bool FDreamWorldMapLayoutTest::RunTest(const FString& Parameters)
         const int32 Door = Prerequisite > 0 ? Prerequisite : Id;
         for (int32 Attempt=0; Attempt<5; ++Attempt)
         {
+            Dream::Enter(Fresh,0);
             Dream::Detail::Doors(Fresh);
             if (Fresh.doorLeft==Door) break;
         }
@@ -767,6 +944,8 @@ bool FDreamWorldMapLayoutTest::RunTest(const FString& Parameters)
         }
         TestTrue(Name+TEXT(" is accessible after host unlock"),Dream::CanEnter(Fresh,Id));
     }
+    TestEqual(TEXT("The complete Dream Reels collection"),DreamTown::ReelTotal(Album),27);
+    TestEqual(TEXT("Ticket rewards"),Album.tickets,135);
     return true;
 }
 #endif

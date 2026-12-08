@@ -1,0 +1,141 @@
+{
+  "source": "Original generated scenery for the Dreamscapes update. The classic cartridge art remains in ArtManifest.json.",
+  "assets": {
+    "HD_Street": {
+      "title": "Evergreen Terrace",
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "pixel_sha256": "aa5342fa4c0c9d499b718e090c982d4e1850a74a3781d389edd683f6d4227710",
+      "sha256": "2a8454016e26e60f5ef05df947b9de83680d22f348388cd770f4d2c7ecc9a502"
+    },
+    "HD_Bartman": {
+      "title": "Sunset over Springfield",
+      "width": 1999,
+      "height": 787,
+      "mode": "RGB",
+      "pixel_sha256": "19575d14cbabce62d2500161ecb5f4f5100b78b9cbd40edbde88dcb8febfaf0d",
+      "sha256": "5e3437364d82fe0d117e16203c7a4ec349a03325ea0a6e435cc01d44da58d41e"
+    },
+    "HD_City": {
+      "title": "Downtown Springfield",
+      "width": 2022,
+      "height": 778,
+      "mode": "RGB",
+      "pixel_sha256": "9584eb6ff2934984d1cc9602358b92b884d59e767189dd34c7b970e4f4b71280",
+      "sha256": "9bc8ce582cff3cd370a3768f6e3204e02fd8d4b7cce9b6cdb5625621e93767e5"
+    },
+    "HD_Tower": {
+      "title": "The high rise",
+      "width": 778,
+      "height": 2021,
+      "mode": "RGB",
+      "pixel_sha256": "be439ac02c9557b4e567768507eebf12d842f743633e28ab12bfaece14009c76",
+      "sha256": "ab15f755a0dc4eead8e6c3fdade76f29c195fcb043e4401f33760067b5355396"
+    },
+    "HD_Blood": {
+      "title": "Inside Bart",
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "pixel_sha256": "7f5e4cf2484d1f23d3f99feb222c5f3c2b1f578f904cf95d3cf5c2e059443473",
+      "sha256": "fa613c3ad31755681e1510abe9be255b5e841f9229f51cf5cf602380603c9490"
+    },
+    "HD_Temple": {
+      "title": "The jade shrine",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGB",
+      "pixel_sha256": "c4a2cb17524ff0930095ea7fb038eae4891b5618f0f5ece64874f7bf5e120e8a",
+      "sha256": "6ae5ff9d6519ebdb94f32098ed55e5d7cd3437a541ae7c15ad8c0afd43d14281"
+    },
+    "HD_Temple2": {
+      "title": "The lava shrine",
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "pixel_sha256": "c6b2986feac9d8190effcc0c7960aa87e6312e8eaa14ee986f234ab7c9180a18",
+      "sha256": "627c0306ab3a903d9ca7b93a5d5e05dc907b4784f3c3bd370b3049b16b99c5a7"
+    },
+    "HD_Itchy": {
+      "title": "Living room",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "debc3a397cbd9d80e16ddf82387576cbd66784c74eee70240fcf044eb76350af",
+      "sha256": "99ba4efa80c9c9bf298821faff9d24eec434eee1ec919176488e5f6fae21c01d"
+    },
+    "HD_Itchy_A": {
+      "title": "Hallway",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "6102899bb3c3014d8587f059e8f356791bab690e963b1b480936582b87f2486c",
+      "sha256": "e5f048f8cc14e252f702eff885765b2f4c8c10f55c9daf3cda7298d7bece94ad"
+    },
+    "HD_Itchy_B": {
+      "title": "Bart’s bedroom",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "a81e6f6b8ddccd56375b837bc3c8795aaa692db0863f19535b87957cf840ae3a",
+      "sha256": "dc6768ffa2f8d177926746eb880d177cdfc1796f8cf5be86393b6890f1062aa7"
+    },
+    "HD_Itchy_C": {
+      "title": "Basement laundry",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "43a7162cf6bcf2beb98ab684e15b3c6319bb1009c64977cf0b4025483e9286f3",
+      "sha256": "e3d3e1ff89ae5b6e640622643f4b547f559dc6ea6aab6c15b5e808b9197a6235"
+    },
+    "HD_Itchy2": {
+      "title": "Krustylu stage",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "25880c130aa38e074b95ba2c08a3580714377f58e2f671e8d4b5a66399e4a1bd",
+      "sha256": "13e66e7b70e11d6fdbdf02374e4e3ac5129bc8a5efb699ef455551b1e198cc0c"
+    },
+    "HD_Itchy2_A": {
+      "title": "Animation studio",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "40bb6fadc6dc9921dc991e3dbc951b286de9d73907982e1e53f2e4cc2b3bd5cb",
+      "sha256": "bb6af69b9e17bc7c2af6f952705af3a8d37cf1a3f5c74f75f818d97b60f55dad"
+    },
+    "HD_Itchy2_B": {
+      "title": "Krusty Burger",
+      "width": 1340,
+      "height": 1174,
+      "mode": "RGB",
+      "pixel_sha256": "e85e5e2128e30711fd923291f7051e993fc0b5044b6a59f89ef1b198e2025895",
+      "sha256": "58c3ee8768bd7c639ba01fd67677b9c874682599d41543faf932d8cb12afdef8"
+    },
+    "HD_Itchy2_C": {
+      "title": "Simpsons kitchen",
+      "width": 1341,
+      "height": 1173,
+      "mode": "RGB",
+      "pixel_sha256": "1a6e328ee8839e88fdbbf92b52766c6af59270be204229d7b204f21b4ce1b962",
+      "sha256": "24e0b5e0b90ccdabae722dc05f19063ad2abd147c0471fff3e46cd5be6572ad1"
+    },
+    "HD_JadeBlock": {
+      "title": "Temple I platform",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pixel_sha256": "3b824c441a8d6b5b23957ab9a48b5b4f5a76e741b8e6dbee200f7fedea80fd96",
+      "sha256": "c756ec1fb508e29962e55169d51e4d249680929faf2f38df3bbe1d987167f5c7"
+    },
+    "HD_BasaltBlock": {
+      "title": "Temple II platform",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pixel_sha256": "f983eb967c1aef76726f15bb38593e570aad1624952e4d1eeb301a92eee0231a",
+      "sha256": "e58e3a698da261a571eb9d7d7d4f491e5b6ad72639d4cbc26075b0736586e080"
+    }
+  }
+}

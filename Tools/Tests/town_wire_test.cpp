@@ -29,6 +29,32 @@ void Reject(const std::uint8_t* data,int count)
     assert(!TownWire::Decode(data,count,sentinel));
     assert(Values(sentinel)==before);
 }
+void CheckMidway()
+{
+    Town t{},decoded{};
+    DreamTown::Start(t,5);
+    Packet redacted,owner;
+    assert(redacted.Encode(t) && redacted.data[0]==1 && redacted.size==70);
+    assert(DreamTown::MidwayFinish(t,2,3100,3,18)==24);
+    t.midPlays[1]=DreamTown::MaxCounter;
+    t.midLevel[0]=3;
+    assert(owner.Encode(t) && owner.data[0]==2 && owner.size>redacted.size);
+    assert(TownWire::Decode(owner.data,owner.size,decoded) && Values(decoded)==Values(t));
+    for (int n=0;n<owner.size;++n) Reject(owner.data,n);
+    Reject(owner.data,owner.size+1);
+    owner.data[0]=3; Reject(owner.data,owner.size);
+    owner.data[0]=1; Reject(owner.data,owner.size);
+    owner.data[0]=2;
+    owner.data[owner.size-2]=4; Reject(owner.data,owner.size); // four stars
+    DreamTown::ClearMidway(t);
+    assert(!DreamTown::HasMidway(t) && owner.Encode(t));
+    assert(owner.size==redacted.size && std::memcmp(owner.data,redacted.data,owner.size)==0);
+    assert(TownWire::Decode(owner.data,owner.size,decoded) && !DreamTown::HasMidway(decoded));
+    // A version 2 packet containing only default progress is noncanonical.
+    owner.data[0]=2;
+    DreamTown::MidwayFields(t,[&](int& v){ owner.data[owner.size++]=std::uint8_t(v); });
+    Reject(owner.data,owner.size);
+}
 void CheckBadInput()
 {
     Town t{};
@@ -62,6 +88,7 @@ void CheckBadInput()
 int main()
 {
     CheckBadInput();
+    CheckMidway();
     std::mt19937 rng(76);
     int rounds=0,peak=0,low=TownWire::Capacity,bytes=0;
     for (int id=1;id<=1000;++id)
@@ -89,8 +116,45 @@ int main()
                     assert(!DreamRaid::Settle(raid,a,b).error);
                 }
             }
-            const Town& sample=j%4==0 ? b:a;
+            if (id%2)
+            {
+                DreamTown::MidwayFinish(a,j%3,j*461,j%4,j*6);
+                DreamTown::MidwayBotShop(a,id+j);
+            }
+            if (id%3==0 && j<DreamTown::FamilyCourses)
+            {
+                if (id%5==0) DreamTown::TodayOpen(a,20500+j,true);
+                if (id%7==0) a.tickets=DreamTown::MaxTickets;
+                assert(DreamTown::FamilyFinish(a,j,(id+j)%3+1,id*(j+1),250+j*400)>0);
+            }
+            Town sample=j%4==0 ? b:a;
+            // Mix old and new private packet variants without modifying the live towns.
+            if (id%4!=0)
+            {
+                sample.questStep=1+(id*17+j)%26;
+                if (sample.questStep==7) sample.questProgress=id%50;
+                if (sample.questStep==21) sample.questProgress=id%100;
+                if (sample.questStep==26 && id%3==1)
+                {
+                    sample.cash=DreamTown::MaxCash;
+                    sample.tickets=DreamTown::MaxTickets;
+                    sample.questCash=500;
+                    sample.questTickets=50;
+                }
+            }
             Packet p;
+            if (id%5!=0)
+            {
+                sample.shopOwned=4095;
+                sample.shopDisplay=(id+j)%2 ? 0x731 : 0x852;
+            }
+            if (id%3!=0)
+            {
+                for (int level=0;level<DreamTown::ReelCount;++level)
+                    if (rng()%3) sample.reelBest[level]=1+int(rng()%9000);
+                if (sample.tickets==DreamTown::MaxTickets)
+                    sample.reelPending=DreamTown::ReelTotal(sample)*DreamTown::ReelStarTickets;
+            }
             assert(p.Encode(sample) && p.size<=TownWire::Capacity);
             Town restored{};
             assert(TownWire::Decode(p.data,p.size,restored));
@@ -116,6 +180,23 @@ int main()
     DreamTown::Start(maxed,123);
     maxed.cash=DreamTown::MaxCash; maxed.donuts=DreamTown::MaxDonuts;
     maxed.raids=maxed.victories=maxed.holds=maxed.defeats=DreamTown::MaxCounter;
+    maxed.tickets=DreamTown::MaxTickets; maxed.midCombo=DreamTown::MaxMidCombo;
+    for (int i=0;i<DreamTown::MidwayGames;++i)
+    {
+        maxed.midLevel[i]=maxed.midStars[i]=3;
+        maxed.midBest[i]=DreamTown::MaxMidScore;
+        maxed.midPlays[i]=DreamTown::MaxCounter;
+    }
+    DreamTown::TodayOpen(maxed,DreamTown::TodayMaxDay,true);
+    maxed.todayPending=DreamTown::TodayMaxDay*60;
+    for (int i=0;i<DreamTown::FamilyCourses;++i)
+        assert(DreamTown::FamilyFinish(maxed,i,3,DreamTown::FamilyMaxScore,DreamTown::FamilyMaxTicks)==30);
+    maxed.shopOwned=4095; maxed.shopDisplay=0x876;
+    maxed.questStep=26;
+    maxed.questCash=500;
+    maxed.questTickets=50;
+    for (int& score:maxed.reelBest) score=DreamTown::ReelMaxScore;
+    maxed.reelPending=DreamTown::ReelTotal(maxed)*DreamTown::ReelStarTickets;
     Packet edge;
     Town output{};
     assert(edge.Encode(maxed));

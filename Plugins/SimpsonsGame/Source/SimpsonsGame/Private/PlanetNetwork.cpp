@@ -26,7 +26,7 @@ template<class Fn> void PlanetRing(DreamPlanet::Hex Origin,int32 Radius,Fn Visit
 
 void ADreamController::OpenPlanet()
 {
-    if (!bReady || bTravelPending || bConfirmLeave || bShowRaid || !Opponent.IsEmpty() || bShowPlanet) return;
+    if (!bReady || bTravelPending || bConfirmLeave || bShowRaid || bShowMidway || bShowFamily || !Opponent.IsEmpty() || bShowPlanet) return;
     if (Panel!=5 || RivalId) GoHome();
     if (Panel!=5) return;
     bShowPlanet=true; bPlanetPending=false; bPlanetTyping=false;
@@ -269,7 +269,7 @@ void ADreamWorldMode::PlanetView(FDreamSeat& S,int32 Q,int32 R)
         S.PlanetScout=0; S.PlanetHash=0;
         return;
     }
-    if (!S.bInTown || S.Rival || S.PlanetSlot<1 || S.PlanetSlot>PlanetLots.Num()) return;
+    if (!S.bInTown || S.Rival || S.MidwayId || S.FamilyId || S.bFamilyOpen || S.PlanetSlot<1 || S.PlanetSlot>PlanetLots.Num()) return;
     const bool bHome=Q==PlanetCentre && R==PlanetCentre;
     const int32 Bound=DreamPlanet::Extent(PlanetLots.Num());
     if (!bHome && (Q< -Bound || Q>Bound || R< -Bound || R>Bound)) return;
@@ -285,7 +285,7 @@ void ADreamWorldMode::PlanetView(FDreamSeat& S,int32 Q,int32 R)
 void ADreamWorldMode::PushPlanet(FDreamSeat& S)
 {
     ADreamController* PC=S.Owner.Get();
-    if (!PC || !S.bPlanetOpen || !S.bInTown || S.Rival || S.PlanetSlot<1 || S.PlanetSlot>PlanetLots.Num()) return;
+    if (!PC || !S.bPlanetOpen || !S.bInTown || S.Rival || S.MidwayId || S.FamilyId || S.bFamilyOpen || S.PlanetSlot<1 || S.PlanetSlot>PlanetLots.Num()) return;
     const double Now=FPlatformTime::Seconds();
     S.LastPlanetView=Now; S.bPlanetPending=false;
     const int32 Population=PlanetLots.Num();
@@ -353,7 +353,7 @@ void ADreamWorldMode::PushPlanet(FDreamSeat& S)
 void ADreamWorldMode::PlanetCommand(FDreamSeat& S,int32 Op,int32 Key,int32 ExpectedVersion)
 {
     auto* PC=S.Owner.Get();
-    if (!PC || !S.bInTown || !S.bPlanetOpen || S.bBot || S.Rival || S.PlanetSlot<1 ||
+    if (!PC || !S.bInTown || !S.bPlanetOpen || S.bBot || S.Rival || S.MidwayId || S.FamilyId || S.bFamilyOpen || S.PlanetSlot<1 ||
         S.PlanetSlot>PlanetLots.Num() || Op<1 || Op>9) return;
     const double Now=FPlatformTime::Seconds();
     if (Now-S.LastPlanetAction<.12) return;

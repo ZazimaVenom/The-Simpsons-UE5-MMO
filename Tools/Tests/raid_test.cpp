@@ -35,19 +35,19 @@ void Check(const State& s)
     assert(s.guards>=0 && s.guards<=MaxGuards);
     assert(s.rally>=0 && s.rally<=100);
     assert(s.focus==-1 || (DreamTown::IsPlot(s.focus) && s.hp[s.focus]>0));
-    int deployed[3]{}, alive=0, occupied=0, destroyed=0;
+    int deployed[DreamTown::Roles]{}, alive=0, occupied=0, destroyed=0;
     for (int i=0;i<s.sent+s.guards;++i)
     {
         const bool guard=i>=s.sent;
         const auto& u=guard ? s.guard[i-s.sent] : s.units[i];
         assert(DreamTown::IsRole(u.role));
         assert(u.maxHp>0 && u.maxHp<=255 && u.hp>=0 && u.hp<=u.maxHp);
-        assert(u.x>=-1 && u.y>=-1 && u.x<=5 && u.y<=5);
-        assert(u.target>=-1 && u.target<(guard ? s.sent : 25+s.guards));
+        assert(u.x>=-1 && u.y>=-1 && u.x<=DreamTown::SideOf(s) && u.y<=DreamTown::SideOf(s));
+        assert(u.target>=-1 && u.target<(guard ? s.sent : DreamTown::MaxPlots+s.guards));
         assert(u.cd>=0 && u.cd<=30 && u.flash>=0 && u.flash<=5 && u.swing>=0 && u.swing<=5);
         if (!guard) { ++deployed[u.role]; alive+=u.hp>0; }
     }
-    for (int r=0;r<3;++r)
+    for (int r=0;r<DreamTown::Roles;++r)
     {
         assert(deployed[r]==s.deployed[r]);
         assert(s.ready[r]>=0 && s.ready[r]+deployed[r]<=MaxUnits);
@@ -55,7 +55,7 @@ void Check(const State& s)
     }
     assert(alive==s.count && Casualties(s)==s.sent-s.count);
     assert(Reserve(s)>=0 && Reserve(s)+s.sent<=MaxUnits);
-    for (int p=0;p<25;++p)
+    for (int p=0;p<DreamTown::Lots(s);++p)
     {
         assert(s.maxHp[p]==Durability(s.kind[p],s.level[p]));
         assert(s.hp[p]>=0 && s.hp[p]<=s.maxHp[p] && s.maxHp[p]<=1023);
@@ -96,7 +96,8 @@ void Commands()
         assert(Deploy(s,0,0,v)==InvalidWave);
         assert(Rally(s,v)==DreamTown::BadPlot);
     }
-    assert(Deploy(s,3,0)==DreamTown::BadRole);
+    assert(Deploy(s,DreamTown::Roles,0)==DreamTown::BadRole);
+    assert(Deploy(s,3,0)==InvalidWave);
     assert(Deploy(s,0,20)==InvalidGate && Deploy(s,0,0,0)==InvalidWave);
     assert(Deploy(s,2,0,2)==InvalidWave && Deploy(s,1,0,3)==InvalidWave);
     assert(Rally(s,0)==DreamTown::EmptyLot && Rally(s,25)==DreamTown::BadPlot);
@@ -143,7 +144,7 @@ void AllPaths()
         assert(!Begin(s,a,b) && Deploy(s,0,gate,MaxWave+1)==InvalidWave);
         for (int j=0;j<MaxUnits/MaxWave;++j) assert(!Deploy(s,0,gate,MaxWave));
         assert(!Reserve(s) && Deploy(s,0,gate)==InvalidWave);
-        for (int p=0;p<25;++p)
+        for (int p=0;p<DreamTown::Lots(s);++p)
             for (int i=0;i<MaxUnits;++i)
             {
                 Unit u=s.units[i];
@@ -247,7 +248,7 @@ void Economy()
     assert(b.bank==income-15 && b.cash==520 && b.shield==150 && a.cooldown==75);
     assert(a.victories==1 && b.defeats==1 && DreamTown::Total(a)==7-Casualties(s));
     assert(DreamTown::Valid(a) && DreamTown::Valid(b));
-    for (int p=0;p<25;++p) assert(b.kind[p]==s.kind[p] && b.level[p]==s.level[p]);
+    for (int p=0;p<DreamTown::Lots(s);++p) assert(b.kind[p]==s.kind[p] && b.level[p]==s.level[p]);
 }
 
 void Population()

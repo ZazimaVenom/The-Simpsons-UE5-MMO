@@ -1,4 +1,5 @@
 #include "DreamHost.h"
+#include "TodayClock.h"
 #include "DreamSettings.h"
 #include "DreamPlanet.h"
 #include "RaidWire.h"
@@ -26,7 +27,7 @@ bool ADreamWorldMode::StartCapture(FDreamSeat& A,int32 Site,int32 ExpectedVersio
     if (!bPlanetWritable) return Reject(TEXT("Captures are paused until the host restores the planet save."));
     if (!Config->bEnableTownRaids) return Reject(TEXT("This host has disabled invasions."));
     if (!A.bBot && (!A.bInTown || !A.Owner.IsValid())) return false;
-    if (A.Rival || A.RaidId) return Reject(TEXT("Finish your current battle first."));
+    if (A.MidwayId || A.FamilyId || A.bFamilyOpen || A.Rival || A.RaidId) return Reject(TEXT("Finish your current battle first."));
     if (Site<=0 || Site>PlanetLots.Num() || A.PlanetSlot<=0 || A.PlanetSlot>PlanetLots.Num())
         return Reject(TEXT("That territory is unavailable."));
     const auto& Home=PlanetLots[A.PlanetSlot-1];
@@ -106,7 +107,12 @@ void ADreamWorldMode::FinishCapture(int32 Id)
         if (Packet.Encode(Match->State)) Bytes.Append(Packet.data,Packet.size);
     }
     Battles.Remove(Id);
-    if (bWon) ClaimSite(Site,A->PlanetSlot);
+    if (bWon)
+    {
+        ClaimSite(Site,A->PlanetSlot);
+        DreamTown::TodayOpen(A->Town,SpringfieldClock::Day(),GetDefault<UDreamSettings>()->bEnableMidway);
+        DreamTown::TodayVictory(A->Town);
+    }
     if (!Result.error) Persist(*A);
     if (auto* PC=A->Owner.Get())
     {
@@ -133,7 +139,7 @@ void ADreamWorldMode::BotCapture(double Now)
     {
         FDreamSeat* A=Seats.Find(PlanetBotCursor);
         PlanetBotCursor=PlanetBotCursor%Bots+1;
-        if (!A || !A->bBot || A->Rival || A->RaidId || A->Town.cooldown || DreamTown::Total(A->Town)<3 ||
+        if (!A || !A->bBot || A->MidwayId || A->FamilyId || A->Rival || A->RaidId || A->Town.cooldown || DreamTown::Total(A->Town)<3 ||
             A->PlanetSlot<=0 || A->PlanetSlot>PlanetLots.Num()) continue;
         const auto& Home=PlanetLots[A->PlanetSlot-1];
         if (Home.Owned.Num()>=FMath::Clamp(Config->PlanetClaimLimit,1,20)) continue;

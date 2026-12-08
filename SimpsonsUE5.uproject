@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.8",
   "Category": "Games",
-  "Description": "The Simpsons UE5 - multiplayer dream worlds",
+  "Description": "The Simpsons NXT - multiplayer dream worlds",
   "Modules": [
     {
       "Name": "SimpsonsUE5",

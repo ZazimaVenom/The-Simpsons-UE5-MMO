@@ -2,6 +2,8 @@
 
 The editor imports the supplied WAV files from `AudioSource`. There is no need to install Python, an emulator or an audio library to use those files in the game.
 
+The full set contains 258 WAVs. Alongside the cartridge audio are the [NXT menu score and interface sounds](../NxtScore/README.md) and [Springfield After Dark music and game cues](../NightScore/README.md). Their generators are separate from the cartridge renderer.
+
 ## What was recovered
 
 The 16 music renders and 230 sound effects come from the provided US SNES cartridge image. Each file is a 32,000 Hz stereo, signed 16-bit PCM recording of an individual command sent to the game's sound program. `AudioSource/AudioManifest.json` contains the exact source digest, transfer bank offset, command, slot, sample count and SHA-256 for every rendered file. One additional effect slot, `Sfx_B04_05`, returned silence when issued alone and was omitted. The counts are command slots and can include variations of the same sound.
@@ -23,17 +25,18 @@ Several tracks have independently repeating voices or change dynamically as the 
 
 ## Verify or regenerate
 
-Run these from the project directory. Verification uses only Python's standard library.
+Run these from the project directory. The first command verifies all 258 filenames, PCM headers, frame counts, boundary samples and hashes. The second checks the festival loops and playable pitches. Both use only Python's standard library.
 
 ```bat
 py -3 Tools\Audio\check_audio.py
+py -3 Tools\NightScore\check.py
 ```
 
 Optional regeneration requires Python 3.9 or newer, NumPy and a trusted compatible Game Music Emu shared library. The source WAVs were rendered with libgme 0.6.3 on Linux. Other library versions or platforms may produce different samples. Use an output directory outside the project to compare other versions.
 
 ```bat
 py -3 Tools\Audio\render_audio.py "D:\Cartridges\your-game.zip" --libgme "D:\Tools\libgme.dll" --output "D:\AudioCheck"
-py -3 Tools\Audio\check_audio.py "D:\AudioCheck"
+py -3 Tools\Audio\check_audio.py --cartridge-only "D:\AudioCheck"
 ```
 
 On Linux the script detects an installed libgme automatically. It also accepts an uncompressed `.sfc` file. It verifies the entire cartridge digest before attempting to run its audio program. The optional rebuild script writes a new manifest with each render. Compare it against the shipped one for a byte-level check. The original artwork and sound remain the property of their respective rights holders.

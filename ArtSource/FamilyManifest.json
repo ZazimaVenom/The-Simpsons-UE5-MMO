@@ -1,0 +1,125 @@
+{
+  "title": "Family Road Trip",
+  "version": "0.9.0",
+  "assets": {
+    "Trip_Bart": {
+      "width": 1536,
+      "height": 1152,
+      "mode": "RGBA",
+      "sha256": "6fb5bcf2b3dba47006c193c3e343ce60fb416ada92d47ce1c8e7c8ec0f12e8a6",
+      "pixel_sha256": "1bb06d1910b5a4a8e6957784377f0e516c355bb10f0352ee9fe9587cb39c22a5"
+    },
+    "Trip_Gear": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "a2049b900dc7432ef988230ba471384c5d9b8c2a48095149311b2c0818c1bd5e",
+      "pixel_sha256": "6b22e13885235fe8dcdfb9f480cf8036cceace04b701b6195e3ec5052fcf1e4a"
+    },
+    "Trip_Gorge": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "f8aee0e6f1bd9c099dde94e7477239e3618cbb38b58850cd86560e81ce7f7f70",
+      "pixel_sha256": "97e30fc20d76f2c49d7cf136b5543b742da01ad1960373606485fd49d9885958"
+    },
+    "Trip_Gorge2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "39242a1bc3fe7168f494f0154746d32eeba96c2d8a2c789a7eaadb86a660f01a",
+      "pixel_sha256": "578b92556fad51d46aa5f8b4207642797c3f5d0ff1af8bfba942f8a2a73e267d"
+    },
+    "Trip_Homer": {
+      "width": 1536,
+      "height": 1152,
+      "mode": "RGBA",
+      "sha256": "b851a281b317114efba7d151a105c5028c368dfeee794aa9f7d1575befdaa8a1",
+      "pixel_sha256": "06652a3f2aecf0b016153df96d0ab78c19aba5ee88ce3afdf995d17b7f472150"
+    },
+    "Trip_Landmarks": {
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "sha256": "63fb46082801e9a674c94d4b9ba99d21e64debc3801e8dcce67d82de2d42a64f",
+      "pixel_sha256": "62c945487d13e6c2ccb292593f2397f055b36ef3a63a6e587b597456f1c0e2cf"
+    },
+    "Trip_Lisa": {
+      "width": 1536,
+      "height": 1152,
+      "mode": "RGBA",
+      "sha256": "88f1f2473acbf2e0cb8f25f5d8078f20251276ccf4223adbc8e884825362db38",
+      "pixel_sha256": "20925b97a42a56f3c2a2853e8952fe31498edd1bdfcc0c9b0f9a723b9cc2386e"
+    },
+    "Trip_Maggie": {
+      "width": 1536,
+      "height": 1152,
+      "mode": "RGBA",
+      "sha256": "1ed46126b63041874e5afdfd82dfa9de28d1fda26ec06eb58b90535740b30f2a",
+      "pixel_sha256": "2549a74492e02a718ee2a1ab89ac8978517ff7bff2ea34f7c967b7c2f10a0b7b"
+    },
+    "Trip_Marge": {
+      "width": 1536,
+      "height": 1152,
+      "mode": "RGBA",
+      "sha256": "46b07e809822ad271a29ae0a9caa87a689737516e7d593eead4ba59bf3ef3bbc",
+      "pixel_sha256": "b3ed446d2113208e49bb2d351e740be15a1daa76a87e6ac9ad71808a628e0fe2"
+    },
+    "Trip_Monorail": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "840add52480adf8792122eb264b873a8077f8046d4e4c3d1d47a6ceb038b3211",
+      "pixel_sha256": "de8b3daafb65c9d368e40534165651438ce99fa9f77d9f0989899ecf949358b8"
+    },
+    "Trip_Monorail2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "76ddc2f1a68dfd5d94ec00d1ebd5856c23c4447cbfda243430cc0296f7b38141",
+      "pixel_sha256": "62fdc90eb7c198825c741c3c3d398c87fbe8ced7f4a97bf5d59a14ffb944f981"
+    },
+    "Trip_Pier": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "42554498a8a5fe4da8797b3d54b74281a6d933ef8d811d6e4f8f1e089c40ad62",
+      "pixel_sha256": "cd902a4799ee1b9e095a399f61c0be7068666820c8fe22775a8cf40d3e213875"
+    },
+    "Trip_Pier2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "7cf4fdded73d9b8adc248b726c834d968c32e70b69d5e9105bedbd9620dfb130",
+      "pixel_sha256": "3afe751c1de755e1e3d509770ce70ced8cea0907ed762cfedcba8a2e03e73d5d"
+    },
+    "Trip_Plant": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "00ef978faaeb30cb4dff59467097e76bdcc4d9dbe12d92fb7707f008585f381f",
+      "pixel_sha256": "f4d5de313cbfb306bcd8b05c123b885d62fc8b33efe7728157d3baa19ee6683c"
+    },
+    "Trip_Plant2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "5328c1d5537658ceeaff96e6dea40787abbf756ba54a9a0993df017b43d08ab7",
+      "pixel_sha256": "0a703bcf2cca2ae814e1493e48b82f2e899ee8d0db9cf945ced00cba49435155"
+    },
+    "Trip_School": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "1d0edc37077127e0837370f894f5faf23f627ad127c1900d6921ecaf1a7edadf",
+      "pixel_sha256": "78a53448a76e8a06f33a8d566004d1e070b656f1f70e56eecf1cabf8f3cc82be"
+    },
+    "Trip_School2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "8f534328470e4549b9e553a5332e8943cc5023750eb5738b050ebc58685ba178",
+      "pixel_sha256": "7c51182305d66dc0f963dcbc3b68dc8fd0896989736138c08e5ba90b99d99738"
+    }
+  }
+}

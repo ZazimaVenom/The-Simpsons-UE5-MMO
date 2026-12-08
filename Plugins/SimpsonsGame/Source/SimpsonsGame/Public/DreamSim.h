@@ -171,6 +171,14 @@ inline bool Valid(const Runner& r)
     return r.pulse >= 0.f && r.pulse <= 10.f;
 }
 inline float CameraX(const Runner& r) { return ClampF(r.x - 88.f, 0.f, float(Width(r.level) - 256)); }
+inline float SceneryCameraX(const Runner& r)
+{
+    if (r.level < 7) return CameraX(r);
+    // Each room has exactly 256 world units. During the final page pickup,
+    // free movement can take Bart left of the last room. Keep him in view.
+    if (r.stage >= 4 && r.x < 788.f) return ClampF(r.x - 20.f,0.f,768.f);
+    return 256.f * float(ClampI(r.stage,0,3));
+}
 inline float FeetY(const Runner& r)
 {
     const float f = ClampF(r.jumpTime / .56f, 0.f, 1.f);
@@ -225,12 +233,16 @@ inline void Rank(Runner& winner, Runner& loser, int stakes)
 
 namespace Detail
 {
+inline int FinishBonus(const Runner& r)
+{
+    return 1000 + r.hp * 100 + int(ClampF(900.f - r.age * 10.f, 0.f, 900.f));
+}
 inline void Win(Runner& r)
 {
     if (r.outcome) return;
     r.outcome = 1;
     r.progress = 1000;
-    r.score += 1000 + r.hp * 100 + int(ClampF(900.f - r.age * 10.f, 0.f, 900.f));
+    r.score += FinishBonus(r);
     if (r.race) return;
     if (r.level > 0)
     {
@@ -264,6 +276,11 @@ inline int StreetKind(int i) { return i % 4 == 2 ? KBus : i % 4 == 1 ? KTelevisi
 inline void Doors(Runner& r)
 {
     if (r.race) { Win(r); return; }
+    if (r.doorLeft || r.outcome) return;
+    // The landing completes Windy World's reel. Freeze the same finish bonus
+    // as the eight page stages here, before the player chooses a doorway.
+    r.score+=FinishBonus(r);
+    if (r.score>r.best) r.best=r.score;
     // The second act of a world is available after its first page was earned.
     int choices[5]{};
     int count = 0;
@@ -695,10 +712,10 @@ inline Input Bot(const Runner& r)
 
 // Positions emitted are unscaled world pixel centres. The first and last
 // horizontal overdraw margins include off-screen entities about to enter view.
-template<class F> inline void Visit(const Runner& r, F emit)
+template<class F> inline void Visit(const Runner& r, F emit, float viewLeft = -1.f)
 {
     using namespace Detail;
-    const float left = CameraX(r);
+    const float left = viewLeft >= 0.f ? viewLeft : CameraX(r);
     auto draw = [&](int kind, float x, float y, float w, float h)
     {
         if (x + w * .5f >= left - 5.f && x - w * .5f <= left + 261.f &&

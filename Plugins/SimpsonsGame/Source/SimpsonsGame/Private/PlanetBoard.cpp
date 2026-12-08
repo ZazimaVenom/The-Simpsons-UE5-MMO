@@ -776,7 +776,7 @@ private:
             const float F=Loop(Clock*2.f+K/3.f);
             P.Line(20,Flyer+V(-26.f-49.f*F,K*2.f),Flyer+V(-37.f-49.f*F,K*2.f),Dye(0xffeda8,(1.f-F)*.7f),1.3f);
         }
-        P.Sprite(21,Art.PlaneArt.Get(),Flyer,V(65,24));
+        P.Sprite(21,Art.PlaneArt.Get(),Flyer,V(56,30));
         // Highlights run along the two painted rivers with the moving sun.
         for (int32 K=0; K<6; ++K)
         {

@@ -12,7 +12,7 @@ This sample shows the board drawn offline from the game's artwork and drawing co
 
 1. Choose **Find → Unclaimed territory**. The host searches within reach, starting with the easier garrisons. If they are taken, try **Challenge an owner** or visit a rival town.
 2. Select **Scout**. Check the exact garrison layout, your crew and the site's income. **Enlarge** opens a closer view. Look for a street that lets your crew reach several buildings quickly.
-3. Choose **Capture**. Pick a crew type with **1**, **2** or **3**, then deploy on a turquoise **+** within 20 seconds. Click a building to rally. Damage must reach **90% of the combined starting health of all buildings** before the clock runs out. Taking the house alone will not win a post.
+3. Choose **Capture**. Pick a [crew type](BlockParty.md) with **1–9** or **0**, then deploy on a turquoise **+** within 20 seconds. Click a building to rally. Damage must reach **90% of the combined starting health of all buildings** before the clock runs out. Taking the house alone will not win a post.
 4. Open **My Turf** to see your holdings. Return with **T** and use **Collect** in town after the first minute. Make space in storage if full. Replenish your crew in **Train** before another fight.
 
 A capture awards territory and income. Recruits can be lost and the crew must recover. A rival can take the post after its shield expires, even when its owner is offline. Every challenge starts against the site's own garrison. The host locks a contested site to one battle, checks ownership again at settlement and discards stale scout reports. Releasing a post takes confirmation and gives up both reach and production.
@@ -52,7 +52,7 @@ Each district's central post reaches at least five hexes. Tier 2 pays 1.5 times 
 
 ## Host settings and growth
 
-Under **Project Settings → Game → The Simpsons UE5**, change the following settings before starting the host.
+Under **Project Settings → Game → The Simpsons NXT**, change the following settings before starting the host.
 
 | Setting | Default | Effect |
 | --- | --- | --- |

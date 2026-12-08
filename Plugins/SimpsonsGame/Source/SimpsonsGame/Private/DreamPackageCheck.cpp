@@ -2,6 +2,8 @@
 
 #include "DreamHost.h"
 #include "Engine/World.h"
+#include "Engine/Texture2D.h"
+#include "UObject/UObjectGlobals.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
@@ -42,6 +44,14 @@ void Finish(bool bPassed,const FString& Detail)
     FPlatformMisc::RequestExit(false,TEXT("DreamPackageCheck::Finish"));
 }
 
+// Exercise the same cooked object paths used by the native widgets. This
+// check only runs in the isolated packaging process, never in normal login.
+static bool HasBlockPartyArt()
+{
+    return LoadObject<UTexture2D>(nullptr,TEXT("/Game/Simpsons/Art/Crew_Cast.Crew_Cast")) &&
+           LoadObject<UTexture2D>(nullptr,TEXT("/Game/Simpsons/Art/Crew_Green.Crew_Green"));
+}
+
 void CheckWorld(ADreamWorldMode* Mode,UDreamInstance* Instance)
 {
     if (!Active()) return;
@@ -51,6 +61,12 @@ void CheckWorld(ADreamWorldMode* Mode,UDreamInstance* Instance)
         Instance->Secret.IsEmpty())
     {
         Finish(false,TEXT("DreamWorld did not receive the menu registration request."));
+        return;
+    }
+    if (!HasBlockPartyArt())
+    {
+        Instance->ClearSecret();
+        Finish(false,TEXT("Missing cooked Block Party art. Check Crew_Cast and Crew_Green in the staged build."));
         return;
     }
     FString Detail;

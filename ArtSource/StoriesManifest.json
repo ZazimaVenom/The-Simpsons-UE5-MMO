@@ -1,0 +1,55 @@
+{
+  "title": "Springfield Stories and Springfield Exchange",
+  "version": "0.10.0",
+  "assets": {
+    "Quest_1": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "d7eb7fb5cedba10774c0c6daaab75b3a0cb1f9f3717a337b107840ad95c5724b",
+      "pixel_sha256": "a5c24884a343d057e5a46eafdc1b28848cc0a0295f9488cd43bad0f78b6bfec7"
+    },
+    "Quest_2": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "186949e1ef7a41051627a5b7614e3742ead41f61e08533213122b5f7148b5408",
+      "pixel_sha256": "c82f2eea48ac0cd3899a674ee607f0d2c15c174be386351febbd58a3ef6b42a4"
+    },
+    "Quest_3": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "dc0597a96a3ae690a5c8e3de6b55f4c693d4d15c47419b1caf6d67c585130553",
+      "pixel_sha256": "20295d5347b7d79fa76cd6f1415c1a160dca5616002f49fb5cb138621e177268"
+    },
+    "Quest_4": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "6f1e609c0e69597722e7ac9d93ca58d120f7b2a3144bf8d6780ec6b2fe0f1b0b",
+      "pixel_sha256": "6b16e9f594f6e612bc8512740eaa11d51a28b6e86c1508ca73f3b4d2dd0aa78a"
+    },
+    "Quest_5": {
+      "width": 1983,
+      "height": 793,
+      "mode": "RGB",
+      "sha256": "318e949e341c5fd626da49586f6666c9775986fe1b20b4c8388fae7ab5af429b",
+      "pixel_sha256": "248e5dde5b6cc21eef79d89c3f992109e4ae4229c8234c54cb759cb41e0dd3a9"
+    },
+    "Quest_Clues": {
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "sha256": "29987c4d67be8d4328b64ec5d9657a16a2e53df183890d44a0ae63b198836935",
+      "pixel_sha256": "572ba459a93d2a5c48e1e16e433aa69f5643836c6f9d553aac7424d27fad6526"
+    },
+    "Shop_Decor": {
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "sha256": "c16f8d45fe3687eb5294a66192e30faccbbf9b5bfa16e9581eeab4b9fc7c9d8b",
+      "pixel_sha256": "869138d3a271a5b17d9b22067d1d5874ad2c36db61ced6e10357481bc29673a8"
+    }
+  }
+}

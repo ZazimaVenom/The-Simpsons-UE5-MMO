@@ -1,0 +1,20 @@
+{
+  "title": "Springfield Block Party",
+  "version": "0.13.0",
+  "assets": {
+    "Crew_Cast": {
+      "width": 2048,
+      "height": 1792,
+      "mode": "RGBA",
+      "sha256": "61b6036ec9f486e8f91f2fe69147f526722296f2304f0af615f44465249affff",
+      "pixel_sha256": "01b0aec72ba63e1f2aa2a4fbb6173876abcf798aca1219e11db6b3ae513cb863"
+    },
+    "Crew_Green": {
+      "width": 1774,
+      "height": 887,
+      "mode": "RGB",
+      "sha256": "c6822d9c262afe221c35f4df36af53b70b7c728369eb186425dbe15d1f4a9a0a",
+      "pixel_sha256": "77f1472be5ad2ec3bf9c40f51a0a10d748d5befca659258718771ecf419ea08d"
+    }
+  }
+}

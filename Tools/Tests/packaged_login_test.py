@@ -20,6 +20,7 @@ settings = (HEADERS / 'DreamSettings.h').read_text(encoding='utf-8')
 
 src = r"""
 #include <cassert>
+#include "../Private/NxtMenuDraw.h"
 #include <charconv>
 #include <cctype>
 #include <cstdio>
@@ -37,6 +38,10 @@ struct FString:std::string {
     bool IsEmpty() const { return empty(); }
     void Reset(){ clear(); }
     const char* operator*() const { return c_str(); }
+    FString TrimStartAndEnd() const {
+        auto left=find_first_not_of(' ');
+        return left==npos ? FString() : FString(substr(left,find_last_not_of(' ')-left+1));
+    }
     FString ToLower() const {
         FString copy=*this;
         for(char& c:copy)c=char(std::tolower(static_cast<unsigned char>(c)));
@@ -93,6 +98,9 @@ struct ADreamController {
         assert(type==TRAVEL_Absolute);
         ++joins; url=address;
     }
+    int sounds=0,options=0;
+    void MenuSound(bool){++sounds;}
+    void TogglePresentation(bool){++options;}
     void Connect(bool,bool,const FString&,const FString&);
 };
 struct UGameplayStatics {
@@ -111,6 +119,37 @@ src += section(auth, 'bool UDreamAccounts::ValidName(', 'void UDreamAccounts::Wi
 src += section(host, 'void UDreamInstance::ClearSecret()', 'void UDreamInstance::Shutdown()')
 src += section(host, 'void ADreamController::Connect(', 'void ADreamController::Leave()')
 src += r"""
+namespace NxtMenu {
+struct FText{
+    FString data;
+    FString ToString(){return data;}
+    static FText GetEmpty(){return {};}
+};
+struct Entry {
+    FText value;
+    FText GetText(){return value;}
+    void SetText(const FText& v){value=v;}
+};
+struct Weak{
+    ADreamController* pc;
+    ADreamController* Get(){return pc;}
+};
+enum class EFocusCause{SetDirectly};
+struct FSlateApplication{
+    static FSlateApplication& Get(){static FSlateApplication ui;return ui;}
+    void SetKeyboardFocus(Entry*,EFocusCause){}
+};
+struct Box{
+    Weak Owner;
+    Entry name,password;
+    Entry* Fields[2]={&name,&password};
+    bool bCreate=false;
+    explicit Box(ADreamController* pc):Owner{pc}{}
+"""
+src+=section((private/'NxtMenu.cpp').read_text(), '    void Activate(int32 I)', '\n};')
+src+=r"""
+};
+}
 struct Menu:ADreamController {
     UDreamInstance gi;
     Menu(){ instance=&gi; }
@@ -122,6 +161,25 @@ struct Menu:ADreamController {
 int main(){
     auto& cfg=*GetDefault<UDreamSettings>();
     assert(cfg.ServerAddress=="127.0.0.1" && cfg.Port==7779);
+    for(bool host:{true,false})for(bool create:{true,false}){
+        using namespace NxtMenu;
+        Menu pc;
+        Box ui(&pc);
+        ui.Activate(Motion);ui.Activate(Music);
+        assert(pc.options==2);pc.NoTravel();
+        ui.name.value.data="BOT_4";ui.Activate(Host);pc.NoTravel();
+        ui.name.value.data="  ElBarto  ";ui.password.value.data="bad";
+        ui.Activate(Join);pc.NoTravel();
+        ui.password.value.data="Test_only_42";
+        ui.Activate(CreateTab);
+        if(!create)ui.Activate(LoginTab);
+        ui.Activate(host?Host:Join);
+        assert(pc.bConnecting && pc.gi.bRegister==create && pc.gi.bOpeningHost==host);
+        assert(ui.password.value.data.empty() && pc.gi.LoginName=="elbarto" && pc.gi.Secret=="Test_only_42");
+        ui.Activate(Join);ui.Activate(Host);ui.Activate(LoginTab);
+        assert(ui.bCreate==create && pc.opens+pc.joins==1);
+    }
+    std::puts("PASS native NXT action method through Connect, both modes and destinations, tab changes, field clear, presentation switches and busy guard.");
     for(bool host:{true,false})for(bool create:{true,false}){
         Menu pc;
         pc.gi.LastError="old error";

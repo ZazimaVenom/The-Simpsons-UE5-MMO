@@ -232,9 +232,11 @@ def export(data,work,output):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('rom',type=Path)
-    parser.add_argument('--output',type=Path,default=ROOT.parent.parent/'ArtSource')
+    parser.add_argument('--output',type=Path,default=ROOT.parent.parent/'Saved'/'ReferenceArt')
     parser.add_argument('--verify',action='store_true',help='Compare decoded pixels to installed images, writing no project files')
     args=parser.parse_args()
+    if args.output.resolve().is_relative_to((ROOT.parent.parent/'ArtSource').resolve()):
+        parser.error('ArtSource contains Dream Reels drawings. Extract reference captures to a separate folder.')
     data=read_rom(args.rom)
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)

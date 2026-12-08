@@ -1,6 +1,8 @@
-# Rebuilding the game artwork
+# Historical cartridge reference tool
 
-The editor can import the supplied PNGs directly. This optional tool reproduces them from the same US cartridge image. It runs locally. It accepts a ZIP containing one .sfc or .smc, or a standalone dump. It checks the SHA-256 hash of the 1 MiB image before extracting anything. A 512-byte copier header is accepted.
+Dream Reels ships all game artwork ready to import. See [the current art guide](../Reels/README.md) for the vector sources. This older tool reproduces the original reference captures only. The default destination is now `Saved/ReferenceArt`. Export there once before using `--verify`.
+
+This optional tool reads a user-supplied US cartridge image. It runs locally. It accepts a ZIP containing one .sfc or .smc, or a standalone dump. It checks the SHA-256 hash of the 1 MiB image before extracting anything. A 512-byte copier header is accepted.
 
 ```text
 f0d98e9061d0f6a193bb856de8a592f336dada97c41966e8d03119ba97465413
@@ -10,6 +12,7 @@ Use a Visual Studio x64 Native Tools command prompt with Python 3.10 or newer, o
 
 ```bat
 py -m pip install numpy pillow
+py -B Tools\Art\extract.py "C:\Games\Bart.zip"
 py -B Tools\Art\extract.py "C:\Games\Bart.zip" --verify
 ```
 
@@ -19,7 +22,7 @@ To regenerate into a separate directory use the following command.
 py -B Tools\Art\extract.py "C:\Games\Bart.zip" --output "C:\Temp\RebuiltArt"
 ```
 
-Omit both options to regenerate matching files under ArtSource. The script leaves unrelated files in place. Rerun the editor import after changing sources.
+The tool rejects the live ArtSource directory to prevent replacement of HD drawings.
 
 ## How the data was obtained
 
@@ -27,7 +30,7 @@ The cartridge contains code, compressed resources, palettes, map descriptors and
 
 graphics.py decodes the planar VRAM graphics, tile flips, palettes and OAM objects. extract.py assembles the selected poses, makes color index zero transparent for sprites, and exports the backgrounds without their original moving players or score displays where appropriate. The street composite also reads the original scanline tables for scrolling and backdrop colors. Animation frames are padded to a common canvas within each set. White.png is a generated two-pixel-square material utility. Some files are direct aliases or reuse the same first frame as the idle pose.
 
-ArtSource/ArtManifest.json records the input hash, run, frame, layer or object selection, dimensions and SHA-256 of decoded pixels. The frame numbers refer to this interpreter's deterministic capture schedule. They do not describe exact timing on an SNES. The --verify option performs a fresh extraction in a temporary directory, reopens every installed image and compares dimensions, color mode and pixel hashes.
+Tools/Art/OriginalInventory.json records the input hash, run, frame, layer or object selection, dimensions and SHA-256 of decoded pixels. The frame numbers refer to this interpreter's deterministic capture schedule. They do not describe exact timing on an SNES. The --verify option performs a fresh extraction in a temporary directory, reopens every reference image and compares dimensions, color mode and pixel hashes.
 
 ## Scope
 

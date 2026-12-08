@@ -10,6 +10,9 @@
 #include "DreamTown.h"
 #include "DreamRaid.h"
 #include "DreamPlanet.h"
+#include "DreamMidway.h"
+#include "NightSim.h"
+#include "FamilyWire.h"
 #include "DreamHost.generated.h"
 
 class SWidget;
@@ -32,6 +35,7 @@ public:
     FString LoginName, Secret, LastError;
     bool bRegister = false;
     bool bOpeningHost = false;
+    bool bSoundtrack=true, bTitleMotion=true;
 private:
     void OnFailure(UWorld* World, UNetDriver* Driver, ENetworkFailure::Type Failure, const FString& Message);
     void OnTravel(UWorld* World, ETravelFailure::Type Failure, const FString& Message);
@@ -94,6 +98,23 @@ public:
     virtual void PlayerTick(float DeltaSeconds) override;
 
     void Connect(bool bHost, bool bCreate, const FString& Name, const FString& Password);
+    // Local presentation options last until the game process exits.
+    void TogglePresentation(bool bMusic);
+    void MenuSound(bool bConfirm);
+    bool bSoundtrack=true, bTitleMotion=true;
+    bool bShowToday=false, bNewsWasOpen=false, bParkWasOpen=false;
+    // Local journal state. Keyboard navigation queues only the selected page.
+    // The host owns all mission objectives, progress and rewards.
+    void ShowTownShop(bool bOpen);
+    bool bShowShop=false;
+    int32 ShopSession=0;
+    void ShowCrewGuide(bool bOpen);
+    bool bShowCrewGuide=false;
+    int32 CrewRequest=-1, CrewPage=3;
+    void ShowQuestJournal(bool bOpen);
+    void FollowQuest(int32 Destination);
+    bool bShowQuests=false;
+    int32 QuestSelection=1, QuestPendingAction=-1;
     void GoHome();
     void ResumeAdventure();
     void SelectLevel(int32 Level);
@@ -105,6 +126,49 @@ public:
     void TownAct(int32 Op,int32 Plot,int32 Arg);
     void VisitTown(int32 Id);
     void BrowseTowns(int32 Page);
+
+    void OpenFamily();
+    void CloseFamily();
+    void FamilyCommand(int32 Op,int32 Value=0);
+    void TickFamilyInput(float Dt);
+    bool bShowFamily=false, bFamilyBusy=false, bFamilyConfirm=false;
+    int32 FamilySelection=0, FamilyHero=0, FamilyRun=0, FamilyEarned=0, FamilyPreviousStars=0;
+    FamilySim::State Family{};
+    TArray<FamilyWire::Ghost> FamilyPeers;
+    FString FamilyNotice;
+    UFUNCTION(Server, Reliable) void ServerStartStory();
+    UFUNCTION(Server, Reliable) void ServerShop(int32 Item,int32 Spot,int32 ExpectedOwned,int32 ExpectedDisplay);
+    UFUNCTION(Server, Reliable) void ServerFamily(int32 Op,int32 Route,int32 Hero,int32 RunId);
+    UFUNCTION(Server, Reliable) void ServerFamilyInput(int32 RunId,int32 Sequence,uint8 Bits,int32 Hero);
+    UFUNCTION(Server, Unreliable) void ServerFamilyPulse(int32 RunId,int32 Sequence);
+    UFUNCTION(Client, Reliable) void ClientFamilyState(int32 RunId,int32 Tickets,const FString& Message,const TArray<uint8>& Bytes);
+    UFUNCTION(Client, Unreliable) void ClientFamilyFrame(int32 RunId,const TArray<uint8>& Bytes);
+
+    void OpenNight();
+    void CloseNight();
+    void NightCommand(int32 Op,int32 Value=0);
+    void TickNightInput();
+    bool bShowNight=false, bNightBusy=false, bNightConfirm=false;
+    int32 NightSelection=0, NightRun=0, NightEarned=0, NightSequence=0, NightToken=0;
+    AfterDark::State NightGame{};
+    FString NightNotice;
+    int32 NightLeaders[7]{};
+    FString NightChampions[7];
+
+    void OpenMidway();
+    void CloseMidway();
+    void MidwayCommand(int32 Op,int32 Value=0);
+    void TickMidwayInput();
+    bool bShowMidway=false, bMidwayBusy=false, bMidwayConfirm=false;
+    int32 MidwaySelection=0, MidwayRun=0, MidwayEarned=0;
+    DreamMidway::State Midway{};
+    FString MidwayNotice;
+    int32 MidwayLeaders[3]{};
+    FString MidwayChampions[3];
+    UFUNCTION(Server, Reliable) void ServerMidway(int32 Op,int32 Value,int32 RunId);
+    UFUNCTION(Client, Reliable) void ClientMidwayState(int32 RunId,int32 Tickets,const FString& Message,const TArray<uint8>& Bytes);
+    UFUNCTION(Client, Unreliable) void ClientMidwayFrame(int32 RunId,const TArray<uint8>& Bytes);
+    UFUNCTION(Client, Reliable) void ClientMidwayLeaders(const TArray<int32>& Scores,const TArray<FString>& Names);
 
     void OpenPlanet();
     void ClosePlanet();
@@ -159,6 +223,7 @@ public:
     // Panels 5 (town), 1 (atlas) and 2 (ladder) share one paused host seat.
     int32 Panel = 4;
     int32 MapTab=0, MapSelection=0;
+    bool bReelGallery=false; // Only controls the local atlas presentation.
     bool bCanResume=false, bReplayAllowed=true, bTravelPending=false, bConfirmLeave=false;
     float ResultSeconds=0.f;
     int32 ReturnDelay=10;
@@ -190,6 +255,11 @@ public:
     UFUNCTION(Server, Reliable) void ServerBoard();
     UFUNCTION(Server, Unreliable) void ServerMoveDream(uint8 Bits);
 private:
+    void ResetFamilyRun();
+    void SendFamilyKeys(uint8 Bits,int32 Hero=-1);
+    uint8 FamilySent=0;
+    int32 FamilySequence=0;
+    float FamilyPulseTime=0.f;
     TSharedPtr<SWidget> Screen;
     UPROPERTY(Transient) TObjectPtr<ADreamStage> Stage;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> Music;
@@ -210,6 +280,19 @@ struct FDreamSeat
     Dream::Input Controls{};
     TWeakObjectPtr<ADreamController> Owner;
     FString Name;
+    FamilySim::State Family{};
+    FamilySim::Input FamilyKeys{};
+    int32 FamilyId=0, FamilySequence=0, FamilyTaps=0;
+    bool bFamilyOpen=false;
+    double LastFamilyInput=-10, LastFamilyOpen=-10, LastFamilyStart=-1000;
+    DreamMidway::State Midway{};
+    AfterDark::State NightGame{};
+    bool bNightOpen=false;
+    int32 NightToken=0, LastNightSeq=0;
+    double LastNight=-1000, LastNightOpen=-10;
+    int32 MidwayId=0;
+    bool bMidwayOpen=false;
+    double LastMidway=-1000, LastMidwayOpen=-10;
     int32 Rival = 0;
     int32 PlanetSlot=0, PlanetQ=0, PlanetR=0, PlanetScout=0, PlanetScoutVersion=0;
     bool bPlanetOpen=false, bPlanetPending=false;
@@ -266,7 +349,11 @@ public:
     void SendRoute(FDreamSeat& S,const FString& Message=FString());
     void ViewTown(FDreamSeat& S,int32 TargetId);
     void TownDirectory(FDreamSeat& S,int32 Page);
+    void StartStory(FDreamSeat& S);
+    void Exchange(FDreamSeat& S,int32 Item,int32 Spot,int32 ExpectedOwned,int32 ExpectedDisplay);
     void TownCommand(FDreamSeat& S,int32 Op,int32 Plot,int32 Arg,int32 TargetId,int32 ExpectedKind,int32 ExpectedLevel);
+    void FamilyOrder(FDreamSeat& S,int32 Op,int32 Route,int32 Hero,int32 RunId);
+    void MidwayOrder(FDreamSeat& S,int32 Op,int32 Value,int32 RunId);
     void PlanetView(FDreamSeat& S,int32 Q,int32 R);
     void PlanetCommand(FDreamSeat& S,int32 Op,int32 Key,int32 ExpectedVersion);
     void RaidOrder(FDreamSeat& S,int32 Id,int32 Op,int32 Arg,int32 Gate,int32 Amount);
@@ -289,6 +376,25 @@ private:
     bool SaveBots();
     void PushTown(FDreamSeat& S,const FString& Feedback=FString());
     void TickTowns(double Now);
+    void TickFamily(float Dt);
+    void BotFamily(double Now);
+    bool BeginFamily(FDreamSeat& S,int32 Route,int32 Hero);
+    int32 NextFamilyId=1, FamilyCursor=1, FamilyBotTurn=0;
+    float FamilyTime=0.f;
+    double NextFamilyBot=0;
+    void TickMidway(float Dt);
+    void BotMidway(double Now);
+    void MidwayScores(ADreamController* PC,bool bNight=false);
+    void NightOrder(FDreamSeat& S,int32 Op,int32 Value,int32 RunId);
+    void StartNight(FDreamSeat& S,int32 Game);
+    void StepNight(FDreamSeat& S,int32 Rate);
+    void BotNight(double Now);
+    int32 NightCursor=1;
+    double NextNightBot=0;
+    void StartMidway(FDreamSeat& S,int32 Game);
+    int32 NextMidwayId=1, MidwayCursor=1;
+    float MidwayTime=0;
+    double NextMidwayBot=0;
     void BotRaid(double Now);
     TArray<FPlanetLot> PlanetLots;
     TMap<FString,int32> PlanetNames;

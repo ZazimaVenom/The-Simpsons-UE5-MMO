@@ -7,26 +7,31 @@
 
 namespace DreamRaid
 {
-inline constexpr int Hz=10, MaxUnits=12, MaxGuards=4, MaxWave=3, Gates=20, FirstDrop=20*Hz;
+inline constexpr int Hz=10, MaxUnits=12, MaxGuards=4, MaxWave=3, Gates=20, MaxGates=4*DreamTown::MaxSide, FirstDrop=20*Hz;
 enum Phase : int { Idle, Playing, Victory, Defeat, Timeout, Retreat };
 enum Error : int { NotPlaying=101, InvalidGate, InvalidWave, RallyBusy, AlreadySettled, InProgress };
 struct Unit
 {
     float x=0, y=0;
     int role=0, hp=0, maxHp=0, target=-1, cd=0, flash=0, swing=0;
+    // Public effect clocks in simulation ticks. Link points to a teammate
+    // for Sprinkle and to a second enemy for Sparky while swing is active.
+    int jam=0, slow=0, heal=0, cheer=0, link=-1;
+    // Host only. A receiver cannot extend a jam or choose a second hit.
+    int resist=0, delivery=0, recipient=-1;
 };
 struct State
 {
     int tick=0, limit=0, phase=Idle, focus=-1, rally=0;
-    int ready[3]{}, sent=0, deployed[3]{}, count=0, guards=0;
-    int total=0, broken=0, hq=-1;
+    int ready[DreamTown::Roles]{}, sent=0, deployed[DreamTown::Roles]{}, count=0, guards=0;
+    int total=0, broken=0, hq=-1, expansion=0;
     bool capture=false;
-    int hp[25]{}, maxHp[25]{}, kind[25]{}, level[25]{};
-    int flash[25]{}, cd[25]{}, aim[25]{}, swing[25]{};
+    int hp[DreamTown::MaxPlots]{}, maxHp[DreamTown::MaxPlots]{}, kind[DreamTown::MaxPlots]{}, level[DreamTown::MaxPlots]{};
+    int flash[DreamTown::MaxPlots]{}, cd[DreamTown::MaxPlots]{}, aim[DreamTown::MaxPlots]{}, swing[DreamTown::MaxPlots]{}, jam[DreamTown::MaxPlots]{}, slow[DreamTown::MaxPlots]{};
     Unit units[MaxUnits]{}, guard[MaxGuards]{};
 
     // Host-only progression and tactical decisions, never supplied by a client.
-    int bonus[3]{}, nextWave=10, wave=0, plan=-1;
+    int bonus[DreamTown::Roles]{}, resist[DreamTown::MaxPlots]{}, nextWave=10, wave=0, plan=-1;
     bool settled=false;
 };
 inline bool Active(const State& s) { return s.phase==Playing; }
@@ -38,7 +43,7 @@ inline int Percent(const State& s)
 {
     if (!s.capture) return s.total ? s.broken*100/s.total : 0;
     int capacity=0,damage=0;
-    for (int p=0;p<DreamTown::Plots;++p)
+    for (int p=0;p<DreamTown::Lots(s);++p)
     {
         capacity+=s.maxHp[p];
         damage+=s.maxHp[p]-s.hp[p];
@@ -48,27 +53,35 @@ inline int Percent(const State& s)
 inline bool Won(const State& s)
 {
     return s.capture ? Percent(s)>=CapturePercent :
-        (DreamTown::IsPlot(s.hq) && (!s.hp[s.hq] || s.broken*2>=s.total));
+        (DreamTown::OpenLot(s,s.hq) && (!s.hp[s.hq] || s.broken*2>=s.total));
 }
 inline int Casualties(const State& s) { return s.sent-s.count; }
 inline int Reserve(const State& s)
 {
-    return DreamTown::MinI(MaxUnits-s.sent,s.ready[0]+s.ready[1]+s.ready[2]);
+    int sum=0;
+    for (int n:s.ready) sum+=n;
+    return DreamTown::MinI(MaxUnits-s.sent,sum);
 }
 inline int Available(const State& s,int role)
 {
     return DreamTown::IsRole(role) ? DreamTown::MinI(MaxUnits-s.sent,s.ready[role]) : 0;
 }
 
-// Clockwise from the north-west corner. Tile centres range over [0,4].
-inline float GateX(int gate)
+// A new row and column add one gate to each edge. The inner lots keep
+// their stable numbers after an expansion. Only the outer ring gets gates.
+inline int GateCount(const State& s) { return 4*DreamTown::SideOf(s); }
+inline float GateXFor(int n,int gate)
 {
-    return gate<5 ? float(gate) : gate<10 ? 4.65f : gate<15 ? float(14-gate) : -.65f;
+    return gate<n ? float(gate) : gate<2*n ? float(n)-.35f : gate<3*n ? float(3*n-1-gate) : -.65f;
 }
-inline float GateY(int gate)
+inline float GateYFor(int n,int gate)
 {
-    return gate<5 ? -.65f : gate<10 ? float(gate-5) : gate<15 ? 4.65f : float(19-gate);
+    return gate<n ? -.65f : gate<2*n ? float(gate-n) : gate<3*n ? float(n)-.35f : float(4*n-1-gate);
 }
+inline float GateX(const State& s,int gate) { return GateXFor(DreamTown::SideOf(s),gate); }
+inline float GateY(const State& s,int gate) { return GateYFor(DreamTown::SideOf(s),gate); }
+inline float GateX(int gate) { return GateXFor(DreamTown::Side,gate); }
+inline float GateY(int gate) { return GateYFor(DreamTown::Side,gate); }
 inline const char* Message(int code)
 {
     switch (code)
@@ -92,13 +105,36 @@ inline DreamTown::Result Settle(State& s,DreamTown::Town& a,DreamTown::Town& b);
 
 inline float Range(int kind)
 {
-    return kind==1 ? 1.55f : kind==5 ? 2.05f : kind==9 ? 2.45f : 0.f;
+    return kind==1 ? 1.55f : kind==5 ? 2.05f : kind==9 ? 2.45f : kind==14 ? 3.f : 0.f;
 }
 inline int Durability(int kind,int level)
 {
     if (kind<=0 || kind>DreamTown::Kinds || level<=0) return 0;
-    const int base=kind==1 ? 640 : kind==5 || kind==9 ? 350 : kind==2 || kind==4 ? 255 : 295;
+    const int base=kind==1 ? 640 : kind==5 || kind==9 || kind==14 ? 350 : kind==2 || kind==4 ? 255 : 295;
     return base+(level-1)*(kind==1 ? 150 : 85);
+}
+// Separate curves for home and visiting crews. The original three rows
+// retain the original attack, interception and building reach values.
+namespace Detail
+{
+struct Profile
+{
+    int hp, guardHp, power, guardPower, delay, guardDelay;
+    float stride, guardStride, reach, guardReach;
+};
+inline constexpr Profile Stats[]={
+    {72, 60, 8,6, 9,11,.064f,.054f, .51f, .57f},
+    {58, 60,10,7,13,15,.052f,.042f,1.18f,1.08f},
+    {126,90,14,9,15,15,.043f,.042f, .51f, .57f},
+    {68, 58, 7,5,15,17,.051f,.045f,1.02f, .96f}, // Sprinkle
+    {63, 58,10,7,14,16,.052f,.043f,1.12f,1.03f}, // Sparky
+    {84, 69, 9,6,15,16,.062f,.051f, .68f, .72f}, // Buster
+    {67, 56, 7,5,12,14,.079f,.067f, .54f, .61f}, // Penny
+    {71, 58,10,6,14,15,.057f,.048f,1.06f,1.00f}, // Taffy
+    {106,79,12,8,17,18,.046f,.041f, .82f, .76f}, // Otto Jr.
+    {73, 61, 7,5,13,14,.056f,.047f, .95f, .88f}  // Dottie
+};
+static_assert(sizeof(Stats)/sizeof(Stats[0])==DreamTown::Roles);
 }
 inline int Begin(State& s,const DreamTown::Town& a,const DreamTown::Town& b,int seconds)
 {
@@ -112,6 +148,7 @@ inline int Begin(State& s,const DreamTown::Town& a,const DreamTown::Town& b,int 
 
     s=State{};
     s.phase=Playing;
+    s.expansion=b.expansion;
     s.limit=MaxI(60,MinI(120,seconds))*Hz;
     s.hq=HQ(b);
     for (int r=0;r<Roles;++r)
@@ -119,7 +156,7 @@ inline int Begin(State& s,const DreamTown::Town& a,const DreamTown::Town& b,int 
         s.ready[r]=MinI(MaxUnits,a.crew[r]);
         s.bonus[r]=Grade(a,1)-1+MaxI(0,Grade(a,Required(r))-1);
     }
-    for (int p=0;p<Plots;++p)
+    for (int p=0;p<Lots(s);++p)
     {
         s.aim[p]=-1;
         if (!b.kind[p]) continue;
@@ -135,10 +172,10 @@ inline int Begin(State& s,const DreamTown::Town& a,const DreamTown::Town& b,int 
     {
         Unit& u=s.guard[g];
         const int member=(2*g+1)*Total(b)/(2*s.guards);
-        u.role=member<b.crew[0] ? 0 : member<b.crew[0]+b.crew[1] ? 1 : 2;
-        u.x=float(s.hq%Side)+(g==0 || g==3 ? -.5f : .5f);
-        u.y=float(s.hq/Side)+(g<2 ? -.5f : .5f);
-        u.hp=u.maxHp=(u.role==2 ? 90 : 60)+8*(Grade(b,1)-1)+4*Grade(b,Required(u.role));
+        u.role=CrewAt(b,member);
+        u.x=float(Col(s.hq))+(g==0 || g==3 ? -.5f : .5f);
+        u.y=float(Row(s.hq))+(g<2 ? -.5f : .5f);
+        u.hp=u.maxHp=Detail::Stats[u.role].guardHp+8*(Grade(b,1)-1)+4*Grade(b,Required(u.role));
     }
     return Ok;
 }
@@ -160,7 +197,7 @@ inline int Deploy(State& s,int role,int gate,int amount)
 {
     if (!Active(s)) return NotPlaying;
     if (!DreamTown::IsRole(role)) return DreamTown::BadRole;
-    if (gate<0 || gate>=Gates) return InvalidGate;
+    if (gate<0 || gate>=GateCount(s)) return InvalidGate;
     if (amount<1 || amount>MaxWave || amount>Available(s,role)) return InvalidWave;
     for (int j=0;j<amount;++j)
     {
@@ -168,9 +205,9 @@ inline int Deploy(State& s,int role,int gate,int amount)
         Unit& u=s.units[i];
         u.role=role;
         const float stagger=float((i*7)%MaxUnits-6)*.052f;
-        u.x=GateX(gate)+((gate/5)%2 ? 0.f : stagger);
-        u.y=GateY(gate)+((gate/5)%2 ? stagger : 0.f);
-        u.hp=u.maxHp=(role==0 ? 72 : role==1 ? 58 : 126)+8*s.bonus[role];
+        u.x=GateX(s,gate)+((gate/DreamTown::SideOf(s))%2 ? 0.f : stagger);
+        u.y=GateY(s,gate)+((gate/DreamTown::SideOf(s))%2 ? stagger : 0.f);
+        u.hp=u.maxHp=Detail::Stats[role].hp+8*s.bonus[role];
         ++s.count;
         ++s.deployed[role];
         --s.ready[role];
@@ -180,7 +217,7 @@ inline int Deploy(State& s,int role,int gate,int amount)
 inline int Rally(State& s,int plot)
 {
     if (!Active(s)) return NotPlaying;
-    if (!DreamTown::IsPlot(plot)) return DreamTown::BadPlot;
+    if (!DreamTown::OpenLot(s,plot)) return DreamTown::BadPlot;
     if (s.hp[plot]<=0) return DreamTown::EmptyLot;
     if (s.rally) return RallyBusy;
     s.rally=10*Hz;
@@ -195,7 +232,7 @@ inline float Distance2(float x,float y,float tx,float ty)
 {
     return (tx-x)*(tx-x)+(ty-y)*(ty-y);
 }
-inline float ToLot(const Unit& u,int p) { return Distance2(u.x,u.y,float(p%5),float(p/5)); }
+inline float ToLot(const Unit& u,int p) { return Distance2(u.x,u.y,float(DreamTown::Col(p)),float(DreamTown::Row(p))); }
 inline float Between(const Unit& u,const Unit& v) { return Distance2(u.x,u.y,v.x,v.y); }
 inline float NearLane(float p,float track) { return std::floor(p-track)+.5f+track; }
 inline void Approach(float& p,float goal,float step)
@@ -254,22 +291,23 @@ inline int Choose(const State& s,const Unit& u)
     // Neighbours intercept only in their immediate vicinity. A rally can
     // therefore break a skirmish and send the entire wave to a chosen lot.
     int target=-1;
-    float weight=u.role==1 ? 1.85f : .88f;
+    float weight=Stats[u.role].reach>=.95f ? 1.85f : .88f;
     for (int j=0;j<s.guards;++j)
     {
         if (!s.guard[j].hp) continue;
         const float d=Between(u,s.guard[j]);
-        if (d<weight) { weight=d; target=25+j; }
+        if (d<weight) { weight=d; target=DreamTown::MaxPlots+j; }
     }
     if (target>=0) return target;
     weight=1000.f;
-    for (int p=0;p<25;++p)
+    for (int p=0;p<DreamTown::Lots(s);++p)
     {
         if (!s.hp[p]) continue;
         const float d=ToLot(u,p);
         const float priority=d-(DreamTown::Specialist(s.kind[p])==u.role ? 1.1f : 0.f)
-                             -(s.kind[p]==5 || s.kind[p]==9 ? .36f : 0.f)
-                             -(u.target==p ? .45f : 0.f);
+                             -(s.kind[p]==5 || s.kind[p]==9 || s.kind[p]==14 ? .36f : 0.f)
+                             -(u.target==p ? .45f : 0.f)
+                             -(u.role==5 && Range(s.kind[p])>0.f && !s.jam[p] ? 1.7f : 0.f);
         if (priority<weight) { weight=priority; target=p; }
     }
     return target;
@@ -278,78 +316,185 @@ inline void Hit(Unit& u,int damage)
 {
     u.hp=DreamTown::MaxI(0,u.hp-damage);
     u.flash=5;
-    if (!u.hp) { u.target=-1; u.swing=0; }
+    if (!u.hp)
+    {
+        u.target=u.link=u.recipient=-1;
+        u.swing=u.jam=u.slow=u.heal=u.cheer=u.resist=u.delivery=0;
+    }
 }
-inline void Age(Unit& u)
+inline void Age(Unit& u,int tick)
 {
     if (u.flash) --u.flash;
-    if (u.swing) --u.swing;
-    if (u.cd) --u.cd;
+    if (u.swing && !--u.swing) u.link=-1;
+    if (u.heal) --u.heal;
+    if (u.cheer) --u.cheer;
+    if (u.resist) --u.resist;
+    if (u.jam) --u.jam;
+    if (u.slow) --u.slow;
+    if (u.cd && !u.jam && (!u.slow || !(tick&1))) --u.cd;
 }
-inline void Attack(State& s,int index)
+
+// An attacker's enemy IDs are lots 0..63 then the garrison. For a defender
+// they are just the visiting slots. All extra hits use this one resolver, so
+// a falling guard, a collapsed lot or a victory is counted exactly once.
+inline bool Location(const State& s,bool defending,int id,float& x,float& y)
 {
-    Unit& u=s.units[index];
-    if (!u.hp) return;
-    u.target=Choose(s,u);
-    const int p=u.target;
-    if (p<0) return;
-    const bool building=p<25;
-    const float tx=building ? float(p%5) : s.guard[p-25].x;
-    const float ty=building ? float(p/5) : s.guard[p-25].y;
-    const float reach=(u.role==1 ? 1.18f : .51f)+(building ? .2f : 0.f);
-    if (Distance2(u.x,u.y,tx,ty)>reach*reach)
+    if (id<0) return false;
+    if (!defending && id<DreamTown::MaxPlots)
     {
-        Walk(u,tx,ty,Track(index),u.role==0 ? .064f : u.role==1 ? .052f : .043f,reach);
+        x=float(DreamTown::Col(id)); y=float(DreamTown::Row(id));
+        return s.hp[id]>0;
+    }
+    if (defending ? id>=s.sent : id>=DreamTown::MaxPlots+s.guards) return false;
+    const Unit& v=defending ? s.units[id] : s.guard[id-DreamTown::MaxPlots];
+    x=v.x; y=v.y;
+    return v.hp>0;
+}
+inline void Damage(State& s,bool defending,int id,int power)
+{
+    if (defending || id>=DreamTown::MaxPlots)
+    {
+        Unit& v=defending ? s.units[id] : s.guard[id-DreamTown::MaxPlots];
+        if (!v.hp) return;
+        Hit(v,power);
+        if (defending && !v.hp) --s.count;
         return;
     }
-    if (u.cd) return;
-    u.cd=u.role==0 ? 9 : u.role==1 ? 13 : 15;
-    u.swing=5;
-    const int power=(u.role==0 ? 8 : u.role==1 ? 10 : 14)+s.bonus[u.role];
-    if (!building)
-    {
-        Hit(s.guard[p-25],power);
-        return;
-    }
-    const int damage=power+(DreamTown::Specialist(s.kind[p])==u.role ? 4 : 0);
-    s.hp[p]=DreamTown::MaxI(0,s.hp[p]-damage);
-    s.flash[p]=5;
-    if (!s.hp[p])
+    if (!s.hp[id]) return;
+    s.hp[id]=DreamTown::MaxI(0,s.hp[id]-power);
+    s.flash[id]=5;
+    if (!s.hp[id])
     {
         ++s.broken;
-        s.aim[p]=-1;
-        s.swing[p]=0;
-        if (s.focus==p) s.focus=-1;
+        s.aim[id]=-1;
+        s.swing[id]=s.slow[id]=s.jam[id]=s.resist[id]=0;
+        if (s.focus==id) s.focus=-1;
     }
     if (Won(s)) s.phase=Victory;
 }
-inline void Intercept(State& s,Unit& g)
+inline void Support(State& s,Unit& u,bool defending)
 {
-    if (!g.hp) return;
-    g.target=ClosestCrew(s,g.x,g.y,10.f);
-    if (g.target<0) return;
-    Unit& u=s.units[g.target];
-    const float reach=g.role==1 ? 1.08f : .57f;
-    if (Between(g,u)>reach*reach)
+    Unit* team=defending ? s.guard : s.units;
+    const int count=defending ? s.guards : s.sent;
+    int lowest=-1;
+    for (int i=0;i<count;++i)
     {
-        Walk(g,u.x,u.y,0.f,g.role==0 ? .054f : .042f,reach);
+        Unit& v=team[i];
+        if (!v.hp || &u==&v || Between(u,v)>1.65f*1.65f) continue;
+        // A second cheer refreshes the duration, never stacks the bonus.
+        if (u.role==9) v.cheer=15;
+        else if (v.hp<v.maxHp && (lowest<0 || v.hp*team[lowest].maxHp<team[lowest].hp*v.maxHp))
+            lowest=i;
+    }
+    if (lowest>=0)
+    {
+        Unit& v=team[lowest];
+        v.hp=DreamTown::MinI(v.maxHp,v.hp+(defending ? 6 : 9));
+        v.heal=5;
+        u.link=lowest;
+    }
+}
+inline void Disrupt(State& s,bool defending,int id,int role)
+{
+    const auto mark=[role](int& jam,int& slow,int& resist)
+    {
+        if (role==7) slow=12;
+        else if (!resist)
+        {
+            jam=12;
+            // Three scouts cannot keep a single target offline forever.
+            resist=38;
+        }
+    };
+    if (defending || id>=DreamTown::MaxPlots)
+    {
+        Unit& v=defending ? s.units[id] : s.guard[id-DreamTown::MaxPlots];
+        if (v.hp) mark(v.jam,v.slow,v.resist);
+    }
+    else if (s.hp[id] && Range(s.kind[id])>0.f) mark(s.jam[id],s.slow[id],s.resist[id]);
+}
+inline void Strike(State& s,Unit& u,bool defending,int target,float x,float y,bool repeat=false)
+{
+    const Profile& profile=Stats[u.role];
+    int power=defending ? profile.guardPower+s.level[s.hq]-1 : profile.power+s.bonus[u.role];
+    if (u.cheer) power+=defending ? 2 : 3;
+    if (!defending && target<DreamTown::MaxPlots && DreamTown::Specialist(s.kind[target])==u.role) power+=4;
+    u.swing=5; u.link=-1;
+    Damage(s,defending,target,power);
+    if (!Active(s)) return;
+    if (u.role==3 || u.role==9) Support(s,u,defending);
+    else if (u.role==5 || u.role==7) Disrupt(s,defending,target,u.role);
+    else if (u.role==6 && !repeat)
+    {
+        u.delivery=3;
+        u.recipient=target;
+    }
+    else if (u.role==4 || u.role==8)
+    {
+        const int lots=DreamTown::Lots(s);
+        const int end=defending ? s.sent : lots+s.guards;
+        float closest=1.65f*1.65f;
+        for (int slot=0;slot<end && Active(s);++slot)
+        {
+            float tx=0,ty=0;
+            const int i=defending || slot<lots ? slot : DreamTown::MaxPlots+slot-lots;
+            if (i==target || !Location(s,defending,i,tx,ty)) continue;
+            const float d=Distance2(x,y,tx,ty);
+            if (u.role==4 && d<closest) { closest=d; u.link=i; }
+            if (u.role==8 && d<=1.15f*1.15f) Damage(s,defending,i,power/2);
+        }
+        if (u.link>=0) Damage(s,defending,u.link,(power*2+1)/3);
+    }
+}
+inline void TakeTurn(State& s,Unit& u,bool defending,float track)
+{
+    if (!u.hp || u.jam) return;
+    const Profile& profile=Stats[u.role];
+    const float reach=defending ? profile.guardReach : profile.reach;
+    if (u.delivery && !--u.delivery)
+    {
+        // Special Delivery gets a second beat, but only on the original
+        // recipient. Moving away, dropping or finishing the target cancels it.
+        float x=0,y=0;
+        const int id=u.recipient;
+        u.recipient=-1;
+        const float range=reach+(!defending && id<DreamTown::MaxPlots ? .2f : 0.f);
+        if (Location(s,defending,id,x,y) && Distance2(u.x,u.y,x,y)<=range*range)
+        {
+            u.target=id;
+            Strike(s,u,defending,id,x,y,true);
+            return;
+        }
+    }
+    const int next=defending ? ClosestCrew(s,u.x,u.y,12.f) : Choose(s,u);
+    // Finish drawing a cast at the original target, even when a new rally
+    // or a collapsed building has already changed the next walking goal.
+    if (!u.swing || u.role<DreamTown::LegacyRoles) u.target=next;
+    float x=0,y=0;
+    if (!Location(s,defending,next,x,y)) return;
+    const float range=reach+(!defending && next<DreamTown::MaxPlots ? .2f : 0.f);
+    if (Distance2(u.x,u.y,x,y)>range*range)
+    {
+        const float speed=defending ? profile.guardStride : profile.stride;
+        Walk(u,x,y,track,u.slow ? speed*.5f : speed,range);
         return;
     }
-    if (g.cd) return;
-    g.cd=g.role==0 ? 11 : 15;
-    g.swing=5;
-    Hit(u,(g.role==0 ? 6 : g.role==1 ? 7 : 9)+s.level[s.hq]-1);
-    if (!u.hp) --s.count;
+    if (u.cd) return;
+    u.cd=defending ? profile.guardDelay : profile.delay;
+    u.target=next;
+    Strike(s,u,defending,next,x,y);
 }
+inline void Attack(State& s,int index) { TakeTurn(s,s.units[index],false,Track(index)); }
+inline void Intercept(State& s,Unit& g) { TakeTurn(s,g,true,0.f); }
 inline void Defend(State& s,int p)
 {
     const float range=Range(s.kind[p]);
-    if (!range || !s.hp[p]) return;
-    s.aim[p]=ClosestCrew(s,float(p%5),float(p/5),range);
+    if (!range || !s.hp[p] || s.jam[p]) return;
+    s.aim[p]=ClosestCrew(s,float(DreamTown::Col(p)),float(DreamTown::Row(p)),range);
     if (s.aim[p]<0 || s.cd[p]) return;
     Unit& u=s.units[s.aim[p]];
     s.swing[p]=5;
-    s.cd[p]=s.kind[p]==1 ? 19 : s.kind[p]==5 ? 16 : 13;
+    s.cd[p]=s.kind[p]==1 ? 19 : s.kind[p]==5 ? 16 : s.kind[p]==14 ? 20 : 13;
     // Damaged buildings respond more slowly until they go offline.
     s.cd[p]+=8*(s.maxHp[p]-s.hp[p])/s.maxHp[p];
     Hit(u,(s.kind[p]==1 ? 14 : s.kind[p]==5 ? 15 : 16)+2*(s.level[p]-1));
@@ -364,18 +509,21 @@ inline void Step(State& s)
     if (s.rally) --s.rally;
     if (s.rally<=3*Hz) s.focus=-1;
     if (!s.sent && s.tick>=FirstDrop) { s.phase=Retreat; return; }
-    for (int p=0;p<25;++p)
+    for (int p=0;p<DreamTown::Lots(s);++p)
     {
         if (s.flash[p]) --s.flash[p];
         if (s.swing[p]) --s.swing[p];
-        if (s.cd[p]) --s.cd[p];
+        if (s.resist[p]) --s.resist[p];
+        if (s.jam[p]) --s.jam[p];
+        if (s.slow[p]) --s.slow[p];
+        if (s.cd[p] && !s.jam[p] && (!s.slow[p] || !(s.tick&1))) --s.cd[p];
     }
-    for (int i=0;i<s.sent;++i) Detail::Age(s.units[i]);
-    for (int j=0;j<s.guards;++j) Detail::Age(s.guard[j]);
+    for (int i=0;i<s.sent;++i) Detail::Age(s.units[i],s.tick);
+    for (int j=0;j<s.guards;++j) Detail::Age(s.guard[j],s.tick);
     for (int i=0;i<s.sent && Active(s);++i) Detail::Attack(s,i);
     if (!Active(s)) return;
     for (int g=0;g<s.guards;++g) Detail::Intercept(s,s.guard[g]);
-    for (int p=0;p<25;++p) Detail::Defend(s,p);
+    for (int p=0;p<DreamTown::Lots(s);++p) Detail::Defend(s,p);
     if (!s.count && !Reserve(s)) s.phase=Defeat;
     else if (s.tick>=s.limit) s.phase=Timeout;
 }
@@ -390,7 +538,7 @@ inline void Bot(State& s)
     if (s.plan<0 || !s.hp[s.plan])
     {
         float best=100000.f;
-        for (int p=0;p<25;++p)
+        for (int p=0;p<DreamTown::Lots(s);++p)
         {
             if (!s.hp[p]) continue;
             if (!s.capture && s.total>=7 && p!=s.hq) continue;
@@ -398,11 +546,11 @@ inline void Bot(State& s)
             // A post is won by sustained damage. Shut down nearby defenders
             // first, then sweep the remaining lots instead of fixating on HQ.
             if (s.capture && Range(s.kind[p])) cost-=s.kind[p]==1 ? 2.f : 5.f;
-            for (int j=0;j<25;++j)
+            for (int j=0;j<DreamTown::Lots(s);++j)
             {
                 const float range=Range(s.kind[j]);
                 if (j!=p && range && s.hp[j] &&
-                    Detail::Distance2(float(p%5),float(p/5),float(j%5),float(j/5))<=range*range)
+                    Detail::Distance2(float(DreamTown::Col(p)),float(DreamTown::Row(p)),float(DreamTown::Col(j)),float(DreamTown::Row(j)))<=range*range)
                     cost+=.5f*float(s.level[j]);
             }
             if (s.count)
@@ -420,14 +568,14 @@ inline void Bot(State& s)
     const int p=s.plan;
     int gate=0;
     float best=100000.f;
-    for (int g=0;g<Gates;++g)
+    for (int g=0;g<GateCount(s);++g)
     {
-        const float gx=GateX(g), gy=GateY(g);
-        float cost=Detail::Distance2(gx,gy,float(p%5),float(p/5));
-        for (int j=0;j<25;++j)
+        const float gx=GateX(s,g), gy=GateY(s,g);
+        float cost=Detail::Distance2(gx,gy,float(DreamTown::Col(p)),float(DreamTown::Row(p)));
+        for (int j=0;j<DreamTown::Lots(s);++j)
         {
             const float range=Range(s.kind[j]);
-            if (range && s.hp[j] && Detail::Distance2(gx,gy,float(j%5),float(j/5))<range*range)
+            if (range && s.hp[j] && Detail::Distance2(gx,gy,float(DreamTown::Col(j)),float(DreamTown::Row(j)))<range*range)
                 cost+=.7f*float(s.level[j]);
         }
         if (cost<best) { best=cost; gate=g; }
@@ -435,20 +583,41 @@ inline void Bot(State& s)
     if (Reserve(s))
     {
         int role=DreamTown::Specialist(s.kind[p]);
-        if (s.wave==0 && Available(s,2)) role=2;
+        bool expanded=false;
+        for (int r=3;r<DreamTown::Roles;++r) expanded|=Available(s,r)>0;
+        if (expanded)
+        {
+            // Pair support with an established front line. Prefer a fresh
+            // role over repeating the same wave when the roster permits it.
+            int score=-1000;
+            for (int r=0;r<DreamTown::Roles;++r)
+            {
+                if (!Available(s,r)) continue;
+                int value=(r==DreamTown::Specialist(s.kind[p]) ? 7 : 0)-12*s.deployed[r];
+                if (r==2 && !s.wave) value+=18;
+                if (r==5 && Range(s.kind[p])>0.f) value+=11;
+                if (r==3 || r==9) value+=s.count>=2 ? 9 : -14;
+                if (r==4 || r==8) value+=s.guards>=2 ? 8 : 3;
+                if (r==6 && !s.count) value+=6;
+                if (r==7 && s.guards) value+=5;
+                if (value>score) { score=value; role=r; }
+            }
+        }
+        else if (s.wave==0 && Available(s,2)) role=2;
         else if (!Available(s,role))
         {
             role=0;
-            for (int r=1;r<3;++r)
+            for (int r=1;r<DreamTown::Roles;++r)
                 if (Available(s,r)>Available(s,role)) role=r;
         }
-        const int amount=DreamTown::MinI(MaxWave,Available(s,role));
+        const int waveSize=(role==3 || role==9) && s.count ? 1 : MaxWave;
+        const int amount=DreamTown::MinI(waveSize,Available(s,role));
         if (Deploy(s,role,gate,amount)==0) ++s.wave;
     }
     if (s.count && !s.rally) (void)Rally(s,p);
     // A cluster of defensive buildings calls for a tighter wave interval.
     int defences=0;
-    for (int j=0;j<25;++j)
+    for (int j=0;j<DreamTown::Lots(s);++j)
         if (s.hp[j] && Range(s.kind[j])>0.f) ++defences;
     s.nextWave=s.tick+(Reserve(s) ? (defences>=4 ? 16 : 24) : 8);
 }
@@ -467,7 +636,8 @@ inline DreamTown::Result Settle(State& s,DreamTown::Town& a,DreamTown::Town& b)
         if (!s.units[i].hp) ++lost[s.units[i].role];
     for (int r=0;r<Roles;++r)
         if (a.crew[r]<lost[r]) return {BadTown};
-    for (int p=0;p<Plots;++p)
+    if (s.expansion!=b.expansion) return {BadTown};
+    for (int p=0;p<Lots(s);++p)
         if (b.kind[p]!=s.kind[p] || b.level[p]!=s.level[p]) return {BadTown};
 
     Result result{};

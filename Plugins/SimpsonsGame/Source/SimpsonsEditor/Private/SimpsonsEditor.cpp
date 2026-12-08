@@ -2,6 +2,8 @@
 #include "AssetImportTask.h"
 #include "AssetToolsModule.h"
 #include "DreamHost.h"
+#include "DreamScenery.h"
+#include "NxtSound.h"
 #include "Editor.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureDefines.h"
@@ -59,14 +61,30 @@ namespace SimpsonsSetup
 
     static TextureFilter ArtFilter(const FString& Name)
     {
-        // The town and map illustrations are downscaled in Slate. Preserve the
-        // cartridge sprites' hard pixel edges everywhere else.
-        return (Name == TEXT("TownBuildings") || Name == TEXT("TownSky") || Name == TEXT("DreamAtlas") || Name == TEXT("PlanetSky") || Name == TEXT("PlanetIcons")) ? TF_Bilinear : TF_Nearest;
+        return Name == TEXT("White") ? TF_Nearest : TF_Bilinear;
+    }
+
+    struct FReelAsset { const TCHAR* Stem; int32 Width, Height; };
+    static constexpr FReelAsset ReelAssets[] = {
+#include "DreamReelAssets.inl"
+        {TEXT("Crew_Cast"),2048,1792},
+        {TEXT("Crew_Green"),1774,887},
+        {TEXT("Night_Icons"),2048,1280},
+        {TEXT("Night_Plow"),1254,1254},
+        {TEXT("Night_Sky"),1254,1254},
+        {TEXT("Night_Space"),1254,1254},
+    };
+    static const FReelAsset* ReelSpec(const FString& Name)
+    {
+        for (const FReelAsset& Spec : ReelAssets)
+            if (Name.Equals(Spec.Stem,ESearchCase::CaseSensitive)) return &Spec;
+        return nullptr;
     }
 
     static bool Loops(const FString& Name)
     {
         // Victory, loss and opening stings are short cues in the original music bank.
+        if (NxtSound::Loop(TCHAR_TO_UTF8(*Name))) return true;
         return Name.StartsWith(TEXT("Music_")) && Name != TEXT("Music_B01_06") &&
             Name != TEXT("Music_B01_07") && Name != TEXT("Music_B04_00");
     }
@@ -97,16 +115,94 @@ namespace SimpsonsSetup
                 List.Add(MoveTemp(Item));
             }
         }
+        auto HasScenery = [&Packages,&Error](const char* Stem)
+        {
+            const FString SceneName(UTF8_TO_TCHAR(Stem));
+            const FString ScenePath=FString(ArtDir) / SceneName;
+            if (!Packages.Contains(FName(*ScenePath)))
+            {
+                Error=FString::Printf(TEXT("Missing remastered backdrop. Restore ArtSource/%s.png from the full source archive."),*SceneName);
+                return false;
+            }
+            return true;
+        };
+        for (const FReelAsset& Spec : ReelAssets)
+        {
+            const FString FullPath=FString(ArtDir) / Spec.Stem;
+            if (!Packages.Contains(FName(*FullPath)))
+            {
+                Error=FString::Printf(TEXT("Missing game artwork. Restore ArtSource/%s.png."),Spec.Stem);
+                return false;
+            }
+        }
+        for (const char* Stem : DreamScenery::Plates) if (!HasScenery(Stem)) return false;
+        for (const char* Stem : DreamScenery::Stones) if (!HasScenery(Stem)) return false;
+        for (const TCHAR* Package : {
+            TEXT("/Game/Simpsons/Art/Crew_Cast"),
+            TEXT("/Game/Simpsons/Art/Crew_Green"),
+            TEXT("/Game/Simpsons/Art/Night_Icons"),
+            TEXT("/Game/Simpsons/Art/Night_Plow"),
+            TEXT("/Game/Simpsons/Art/Night_Sky"),
+            TEXT("/Game/Simpsons/Art/Night_Space"),
+            TEXT("/Game/Simpsons/Audio/Night_Jazz"),
+            TEXT("/Game/Simpsons/Audio/Night_Miss"),
+            TEXT("/Game/Simpsons/Audio/Night_Note0"),
+            TEXT("/Game/Simpsons/Audio/Night_Note1"),
+            TEXT("/Game/Simpsons/Audio/Night_Note2"),
+            TEXT("/Game/Simpsons/Audio/Night_Note3"),
+            TEXT("/Game/Simpsons/Audio/Night_Theme"),
+            TEXT("/Game/Simpsons/Audio/Night_Win"),
+            TEXT("/Game/Simpsons/Art/Quest_1"),
+            TEXT("/Game/Simpsons/Art/Quest_2"),
+            TEXT("/Game/Simpsons/Art/Quest_3"),
+            TEXT("/Game/Simpsons/Art/Quest_4"),
+            TEXT("/Game/Simpsons/Art/Quest_5"),
+            TEXT("/Game/Simpsons/Art/Quest_Clues"),
+            TEXT("/Game/Simpsons/Art/Shop_Decor"),
+            TEXT("/Game/Simpsons/Art/Trip_Bart"),
+            TEXT("/Game/Simpsons/Art/Trip_Homer"),
+            TEXT("/Game/Simpsons/Art/Trip_Marge"),
+            TEXT("/Game/Simpsons/Art/Trip_Lisa"),
+            TEXT("/Game/Simpsons/Art/Trip_Maggie"),
+            TEXT("/Game/Simpsons/Art/Trip_Gear"),
+            TEXT("/Game/Simpsons/Art/Trip_Landmarks"),
+            TEXT("/Game/Simpsons/Art/Trip_School"),
+            TEXT("/Game/Simpsons/Art/Trip_Monorail"),
+            TEXT("/Game/Simpsons/Art/Trip_Plant"),
+            TEXT("/Game/Simpsons/Art/Trip_Pier"),
+            TEXT("/Game/Simpsons/Art/Trip_Gorge"),
+            TEXT("/Game/Simpsons/Art/Trip_School2"),
+            TEXT("/Game/Simpsons/Art/Trip_Monorail2"),
+            TEXT("/Game/Simpsons/Art/Trip_Plant2"),
+            TEXT("/Game/Simpsons/Art/Trip_Pier2"),
+            TEXT("/Game/Simpsons/Art/Trip_Gorge2"),
+            TEXT("/Game/Simpsons/Art/NXT_Logo"),
+            TEXT("/Game/Simpsons/Art/NXT_Springfield"),
+            TEXT("/Game/Simpsons/Art/NXT_Channel6"),
+            TEXT("/Game/Simpsons/Audio/NXT_Menu"),
+            TEXT("/Game/Simpsons/Audio/NXT_Switch"),
+            TEXT("/Game/Simpsons/Audio/NXT_Confirm"),
+            TEXT("/Game/Simpsons/Audio/NXT_Welcome")})
+        {
+            if (!Packages.Contains(FName(Package)))
+            {
+                Error=FString::Printf(TEXT("Missing NXT source asset for %s. Restore the complete ArtSource and AudioSource folders."),Package);
+                return false;
+            }
+        }
         if (!Packages.Contains(FName(TEXT("/Game/Simpsons/Art/White"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/Title"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/PlanetSky"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/PlanetIcons"))) ||
+            !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/Krustyland"))) ||
+            !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/MidwayIcons"))) ||
+            !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/AdventureProps"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/DreamAtlas"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/TownSky"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Art/TownBuildings"))) ||
             !Packages.Contains(FName(TEXT("/Game/Simpsons/Audio/Music_B04_01"))))
         {
-            Error = TEXT("The source folders are incomplete. Restore ArtSource (including White.png, Title.png, TownBuildings.png, TownSky.png, DreamAtlas.png, PlanetIcons.png and PlanetSky.png) and AudioSource (including Music_B04_01.wav) next to the .uproject.");
+            Error = TEXT("The source folders are incomplete. Restore ArtSource (including White.png, Title.png, TownBuildings.png, TownSky.png, DreamAtlas.png, PlanetIcons.png, PlanetSky.png, Krustyland.png, MidwayIcons.png and AdventureProps.png) and AudioSource (including Music_B04_01.wav) next to the .uproject.");
             return false;
         }
         return true;
@@ -158,7 +254,14 @@ namespace SimpsonsSetup
             }
             if (!bRefresh)
             {
-                return true;
+                // Upgrade an existing low-resolution installation in place.
+                // Leave same-sized custom art, audio and maps alone.
+                const UTexture2D* Old = Cast<UTexture2D>(Prior);
+                const FReelAsset* Spec = Old ? ReelSpec(Item.Name) : nullptr;
+                if (!Old || (!Spec && Item.Name != TEXT("AdventureProps"))) return true;
+                if ((!Spec || (Old->Source.GetSizeX() == Spec->Width && Old->Source.GetSizeY() == Spec->Height)) &&
+                    Old->Filter == ArtFilter(Item.Name)) return true;
+                bRefresh=true;
             }
         }
 
@@ -324,7 +427,7 @@ namespace SimpsonsSetup
 
     static bool Setup(IAssetTools& Tools, const TArray<FSourceItem>& List, bool bRefresh, int32& Imported, FString& Error)
     {
-        FScopedSlowTask Progress(static_cast<float>(List.Num() + 4), LOCTEXT("SetupProgress", "Setting up The Simpsons UE5"));
+        FScopedSlowTask Progress(static_cast<float>(List.Num() + 4), LOCTEXT("SetupProgress", "Setting up The Simpsons NXT"));
         Progress.MakeDialog(true);
         for (const FSourceItem& Item : List)
         {
@@ -398,7 +501,7 @@ namespace SimpsonsSetup
             bOpened = FEditorFileUtils::LoadMap(DiskPath(FString(MapsDir) / TEXT("MainMenu"), true), false, true);
         }
         const FString Summary = FString::Printf(
-            TEXT("The Simpsons UE5\n\n%d assets imported, %d reused. MainMenu and DreamWorld are configured.\n\n%s"),
+            TEXT("The Simpsons NXT\n\n%d assets imported, %d reused. MainMenu and DreamWorld are configured.\n\n%s"),
             Imported, List.Num() - Imported, bOpened ?
             TEXT("Use Play > Standalone Game to test hosting and joining.") :
             TEXT("Open /Game/Simpsons/Maps/MainMenu to begin."));
@@ -435,10 +538,45 @@ bool FSimpsonsImportedContentTest::RunTest(const FString& Parameters)
             TestTrue(Path, Image && Image->Filter == ArtFilter(Item.Name) && Image->CompressionSettings == TC_EditorIcon &&
                 Image->MipGenSettings == TMGS_NoMipmaps && Image->SRGB && !Image->VirtualTextureStreaming &&
                 Image->AddressX == TA_Clamp && Image->AddressY == TA_Clamp);
+            if (const FReelAsset* Spec = ReelSpec(Item.Name))
+            {
+                TestTrue(Item.Name+TEXT(" imported dimensions and sampling"), Image &&
+                    Image->Source.GetSizeX()==Spec->Width && Image->Source.GetSizeY()==Spec->Height &&
+                    Image->NeverStream && Image->Filter==ArtFilter(Item.Name));
+            }
+            if (Image && Item.Name.StartsWith(TEXT("HD_")))
+            {
+                const int32 SX=Image->Source.GetSizeX(), SY=Image->Source.GetSizeY();
+                const bool bTower=Item.Name==TEXT("HD_Tower");
+                const bool bPanorama=Item.Name==TEXT("HD_Street") || Item.Name==TEXT("HD_Bartman") ||
+                    Item.Name==TEXT("HD_City") || Item.Name.StartsWith(TEXT("HD_Temple"));
+                TestTrue(Item.Name+TEXT(" full-resolution artwork and smooth sampling"),
+                    FMath::Min(SX,SY)>=700 && FMath::Max(SX,SY)>=1100 &&
+                    (!bTower || SY>2*SX) && (!bPanorama || SX>SY) &&
+                    Image->Filter==TF_Bilinear && Image->NeverStream);
+            }
+            if (Image && Item.Name == TEXT("NXT_Logo"))
+                TestTrue(TEXT("NXT_Logo dimensions and filter"), Image->Source.GetSizeX()==1859 &&
+                    Image->Source.GetSizeY()==846 && Image->Filter==TF_Bilinear);
+            if (Image && Item.Name == TEXT("NXT_Springfield"))
+                TestTrue(TEXT("NXT_Springfield dimensions and filter"), Image->Source.GetSizeX()==1672 &&
+                    Image->Source.GetSizeY()==941 && Image->Filter==TF_Bilinear);
+            if (Image && Item.Name == TEXT("NXT_Channel6"))
+                TestTrue(TEXT("NXT_Channel6 dimensions and filter"), Image->Source.GetSizeX()==1254 &&
+                    Image->Source.GetSizeY()==1254 && Image->Filter==TF_Bilinear);
             if (Image && Item.Name == TEXT("PlanetSky"))
                 TestTrue(TEXT("Planet backdrop dimensions"), Image->Source.GetSizeX() == 1586 && Image->Source.GetSizeY() == 992);
             if (Image && Item.Name == TEXT("PlanetIcons"))
                 TestTrue(TEXT("Planet atlas matches marker UVs"), Image->Source.GetSizeX() == 1254 && Image->Source.GetSizeY() == 1254);
+            if (Image && Item.Name == TEXT("Krustyland"))
+                TestTrue(TEXT("Krustyland panorama dimensions and filter"), Image->Source.GetSizeX() == 1672 &&
+                    Image->Source.GetSizeY() == 941 && Image->Filter == TF_Bilinear);
+            if (Image && Item.Name == TEXT("MidwayIcons"))
+                TestTrue(TEXT("Midway icon atlas dimensions and filter"), Image->Source.GetSizeX() == 1254 &&
+                    Image->Source.GetSizeY() == 1254 && Image->Filter == TF_Bilinear);
+            if (Image && Item.Name == TEXT("AdventureProps"))
+                TestTrue(TEXT("Adventure prop atlas dimensions and filter"), Image->Source.GetSizeX() == 1254 &&
+                    Image->Source.GetSizeY() == 1254 && Image->Filter == TF_Bilinear);
             if (Image && Item.Name == TEXT("DreamAtlas"))
                 TestTrue(TEXT("World map matches its 3:2 layout"), Image->Source.GetSizeX() == 1536 && Image->Source.GetSizeY() == 1024);
             if (Image && Item.Name == TEXT("TownBuildings"))
@@ -498,12 +636,12 @@ private:
         const FCanExecuteAction CanRun = FCanExecuteAction::CreateLambda([] { return GEditor && !GEditor->PlayWorld; });
         const FUIAction ImportAction(FExecuteAction::CreateStatic(&SimpsonsSetup::Run, false), CanRun);
         const FUIAction RefreshAction(FExecuteAction::CreateStatic(&SimpsonsSetup::Run, true), CanRun);
-        const FText Help = LOCTEXT("SetupHelp", "Import missing PNG and WAV files, build the sprite material and both maps, then open MainMenu.");
+        const FText Help = LOCTEXT("SetupHelp", "Import missing files, upgrade older adventure sprites, build the sprite material and both maps, then open MainMenu.");
         UToolMenu* Toolbar = UToolMenus::Get()->ExtendMenu(TEXT("LevelEditor.LevelEditorToolBar.PlayToolBar"));
         Toolbar->FindOrAddSection(TEXT("SimpsonsUE5")).AddEntry(FToolMenuEntry::InitToolBarButton(
             TEXT("SimpsonsSetup"), ImportAction, LOCTEXT("SetupButton", "Simpsons Setup"), Help, Icon));
         UToolMenu* Menu = UToolMenus::Get()->ExtendMenu(TEXT("LevelEditor.MainMenu.Tools"));
-        FToolMenuSection& Section = Menu->FindOrAddSection(TEXT("SimpsonsUE5"), LOCTEXT("ToolsTitle", "The Simpsons UE5"));
+        FToolMenuSection& Section = Menu->FindOrAddSection(TEXT("SimpsonsUE5"), LOCTEXT("ToolsTitle", "The Simpsons NXT"));
         Section.AddMenuEntry(TEXT("SimpsonsSetup"), LOCTEXT("SetupTitle", "Import Assets and Set Up Game"), Help, Icon, ImportAction);
         Section.AddMenuEntry(TEXT("SimpsonsRefresh"), LOCTEXT("RefreshTitle", "Refresh Artwork and Audio"),
             LOCTEXT("RefreshHelp", "Import source file changes and replace matching textures and sounds."), Icon, RefreshAction);

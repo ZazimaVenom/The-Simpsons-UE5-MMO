@@ -13,6 +13,8 @@ source = r"""
 #include "DreamTown.h"
 #include "TownFootprints.h"
 #include "DreamRaid.h"
+#include "DreamMidway.h"
+#include "FamilyWire.h"
 #include "TownWire.h"
 #include <algorithm>
 #include <cassert>
@@ -56,12 +58,13 @@ struct FMath
     static int FloorToInt(float f){return int(std::floor(f));}
     static int CeilToInt(float f){return int(std::ceil(f));}
 };
+namespace SpringfieldClock { inline int Day(){return 20520;} }
 struct FPlatformTime { static double Seconds(){return 10;} };
 struct UDreamSettings
 {
     int32 VisibleRivals=16,RPPerWin=20;
-    bool bEnableRanked=true;
-    bool bEnableTownRaids=true;
+    bool bEnableRanked=true, bRemasteredBackgrounds=true;
+    bool bEnableTownRaids=true,bEnableMidway=true;
     int32 InvasionRP=20;
     float BotMatchWait=7,BotBattleSeconds=12,BattleTimeout=180;
 };
@@ -74,6 +77,8 @@ struct ADreamController
     inline static int hidden=0;
     int id=0,frames=0,matches=0,results=0,maxBytes=0,rankFrames=0;
     int64 bytes=0;
+    int reelMessages=0;
+    void ClientMessageDream(const FString&,bool disconnect){assert(!disconnect);++reelMessages;}
     TArray<FTownTarget> directory;
     int page=0,pages=0,target=-1;
     DreamTown::Town own{},scouted{};
@@ -168,6 +173,11 @@ void TestDirectory(ADreamWorldMode& m)
     const auto before=b.Town;
     assert(!DreamTown::Act(b.Town,5,0,0));
     b.Town.bank=88; b.Town.box=3; b.Town.cooldown=30; b.Town.raids=b.Town.victories=2;
+    assert(DreamTown::MidwayFinish(b.Town,1,3600,3,9)>0);
+    b.Town.midLevel[1]=2;
+    assert(DreamTown::FamilyFinish(b.Town,0,3,1250,800)>0);
+    DreamTown::TodayOpen(b.Town,20520,true);
+    DreamTown::TodayAdvance(b.Town,1,258);
     m.RecentRaids={ContestKey(s,b),FPlatformTime::Seconds()+73.5};
     m.TownDirectory(s,0);
     assert(pc.directory[1].Id==b.Run.id && pc.directory[1].Shield==74);
@@ -175,6 +185,9 @@ void TestDirectory(ADreamWorldMode& m)
     m.PushTown(s);
     const auto& publicTown=pc.scouted;
     assert(pc.target==b.Run.id && pc.own.cash==s.Town.cash && pc.own.donuts==s.Town.donuts);
+    assert(DreamTown::HasMidway(b.Town) && !DreamTown::HasMidway(publicTown));
+    assert(DreamTown::FamilyTotal(b.Town)==3 && !DreamTown::FamilyTotal(publicTown) && !publicTown.familyBest[0] && !publicTown.familyTicks[0]);
+    assert(!publicTown.todayDay && !publicTown.todayProgress[1] && !publicTown.todayPending);
     assert(!publicTown.cash && !publicTown.donuts && !publicTown.bank && !publicTown.box);
     assert(!publicTown.cooldown && !publicTown.training[0] && !publicTown.victories && !publicTown.raids);
     assert(publicTown.shield==74 && !b.Town.shield && b.Town.bank==88 && b.Town.training[0]>0);
@@ -229,23 +242,33 @@ void TestMap()
     Board board{{nullptr},&art};
     assert(board.Hit(Centre(12))==-1);
     board.Bind.Read=[]()->const DreamTown::Town* { return &town; };
-    for (int occupied=0;occupied<=1;++occupied) {
-        for (int i=0;i<Lots;++i) town.kind[i]=occupied ? (i%DreamTown::Kinds)+1 : 0;
-        for (int i=0;i<Lots;++i) {
-            const V c=Centre(i);
-            assert(c.X>=DX && c.X<=Width-DX && c.Y>=DY && c.Y<=Height-DY);
-            for (float zoom : {1.f,1.4f,2.f}) {
-                FView view{zoom,{Width*.5f-c.X*zoom,Height*.5f-c.Y*zoom}};
-                view.ClampPan();
-                for (V d : {V{0,0},V{20,0},V{-20,0},V{0,13},V{0,-13}}) {
-                    V screen{(c.X+d.X)*zoom+view.Pan.X,(c.Y+d.Y)*zoom+view.Pan.Y};
-                    assert(board.Hit(view.ToWorld(screen))==i);
+    int points=0;
+    for (int expansion=0;expansion<=DreamTown::MaxExpansion;++expansion) {
+        town={};town.expansion=expansion;
+        const int n=DreamTown::Lots(town);
+        const float k=GridFit(town);
+        for (int occupied=0;occupied<=1;++occupied) {
+            for(int i=0;i<n;++i) town.kind[i]=occupied ? (i%DreamTown::Kinds)+1 : 0;
+            for(int i=0;i<n;++i) {
+                const V c=ToMap(town,Centre(i));
+                assert(c.X>=DX*k && c.X<=Width-DX*k && c.Y>=DY*k && c.Y<=Height-DY*k);
+                for(float zoom : {1.f,1.4f,2.f,3.f}) {
+                    FView view{zoom,{Width*.5f-c.X*zoom,Height*.5f-c.Y*zoom}};
+                    view.ClampPan();
+                    for(V d : {V{0,0},V{20,0},V{-20,0},V{0,13},V{0,-13}}) {
+                        const V screen=ToMap(town,Centre(i)+d)*zoom+view.Pan;
+                        assert(board.Hit(view.ToWorld(screen))==i);
+                        ++points;
+                    }
                 }
             }
+            assert(board.Hit({0,0})==-1 && board.Hit({Width,Height})==-1);
+            if(!occupied) for(int i=n;i<DreamTown::MaxPlots;++i)
+                assert(board.Hit(ToMap(town,Centre(i)))==-1);
         }
-        assert(board.Hit({0,0})==-1 && board.Hit({Width,Height})==-1);
     }
-    std::printf("PASS all 25 plot centres and offsets on empty and occupied maps at three zoom levels.\n");
+    assert(points==6960);
+    std::printf("PASS %d empty and occupied town clicks over 25, 36, 49 and 64 plots at four zoom levels.\n",points);
 }
 }
 // Execute the same layout assertions as the UE raid board automation test.
@@ -270,7 +293,7 @@ int main()
 {
     BoardTest::TestMap();
     assert(FDreamRaidBoardLayoutTest{}.RunTest({}));
-    std::puts("PASS 20 distinct deployment pads, spectator restrictions, zoom anchoring and 25 raid plot centres.");
+    std::puts("PASS 104 raid deployment pads, spectator restrictions, zoom anchoring, HUD clearance and 174 lot centres over four town sizes.");
     ADreamWorldMode m;
     std::vector<ADreamController> people(100);
     for (int i=0;i<1100;++i)

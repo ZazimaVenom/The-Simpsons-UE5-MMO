@@ -1,12 +1,16 @@
 # Springfield and the world map
 
-**My Springfield is home.** After Host & Play or Join Game, you arrive at your own neighbourhood. Build, collect, train and visit rivals here. The yellow **Dreams** button shows your page count. The green **Planet** button opens the shared territory map. The pink **Ladder** button shows your rating or an active race search.
+**My Springfield is home.** After Host & Play or Join Game, you arrive at your own neighbourhood. Build, collect, train and visit rivals here. The yellow **Dreams** button shows your page count. The green **Planet** button opens the shared territory map. The peach **Krustyland** button opens the [midway](Krustyland.md) and displays your ticket balance. The pink **Ladder** button shows your rating or an active race search.
 
 The **Planet** tab opens [Planet Springfield](Planet.md). It is always available from home with **P**. The five adventure filters and their completion counts work independently.
 
+## Dream Reels
+
+Use the **R  Reels** button or press **R** to switch between the illustrated map and your album. Choose a numbered frame to see the large poster you earned and the next score goal. You can pick another destination directly from the album and use **Enter** to start it. Locked levels keep their normal prerequisites. [See the nine score targets](DreamReels.md).
+
 ## Choose a destination
 
-Open the map with **L**. Click a marker or its caption, then use the large action button on the right. The preview shows the original stage background, Bart’s form, the objective, how many bots are there and whether the page is already yours.
+Open the map with **L**. Click a marker or its caption, then use the large action button on the right. The preview shows the selected [panorama or compact scene](Dreamscapes.md), Bart’s form, the objective, how many bots are there and whether the page is already yours.
 
 | Tab | Destinations |
 | --- | --- |
@@ -32,7 +36,7 @@ Press **T** or **Escape** during a side adventure to go home, or **L** to open t
 
 **Resume** continues the paused run from town or the map. **Play**, **Replay** and **Restart** begin a fresh attempt and replace any paused one after the host accepts your choice. Each player can hold one paused run for the current connection. Signing out saves your town, unlocks, homework pages, score record and rating. Your next login starts at home with no suspended attempt.
 
-After a result, press **Enter** for town, **L** for the map or **R** to retry if available. The default automatic return takes ten seconds. In **Project Settings → Game → The Simpsons UE5 → Dreams**, set **Return To Town Seconds** to 0 to leave results up until you choose. The setting accepts 0 to 120 seconds and runs on the local client. **Enable Replay** is enforced by the host.
+After a result, press **Enter** for town, **L** for the map or **R** to retry if available. The default automatic return takes ten seconds. In **Project Settings → Game → The Simpsons NXT → Dreams**, set **Return To Town Seconds** to 0 to leave results up until you choose. The setting accepts 0 to 120 seconds and runs on the local client. **Enable Replay** is enforced by the host.
 
 ### Town defence
 

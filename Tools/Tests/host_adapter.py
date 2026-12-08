@@ -21,6 +21,10 @@ src = r"""
 #include "DreamRaid.h"
 #include "RaidWire.h"
 #include "DreamPlanet.h"
+#include "DreamMidway.h"
+#include "MidwayWire.h"
+#include "NightWire.h"
+#include "FamilyWire.h"
 #include <algorithm>
 #include <set>
 #include <limits>
@@ -177,6 +181,7 @@ struct FMath{
     static int FloorToInt(double n){return int(std::floor(n));}
     static int DivideAndRoundUp(int x,int n){return (x+n-1)/n;}
 };
+namespace SpringfieldClock { inline int issue=20520; inline int Day(){return issue;} }
 struct FPlatformTime{
     inline static double now=300;
     static double Seconds(){return now;}
@@ -222,7 +227,7 @@ struct FInputModeGameAndUI {
     FInputModeGameAndUI& SetHideCursorDuringCapture(bool){return *this;}
 };
 struct FPlayerState{void SetPlayerName(const FString&){}};
-struct EKeys{enum Key{None,P,Home,End,PageUp,PageDown,A,D,W,S,Left,Right,Up,Down,SpaceBar,J,Escape,Tab,T,L,R,Enter,M,One,Two,Three,Four,Five,Q,E,V};};
+struct EKeys{enum Key{None,N,K,Y,F,P,B,Home,End,PageUp,PageDown,A,D,W,S,Left,Right,Up,Down,SpaceBar,J,Escape,Tab,T,L,R,Enter,M,One,Two,Three,Four,Five,Six,Seven,Eight,Nine,Zero,C,Q,E,V};};
 struct AController{};
 struct UDreamInstance:AController{void ClearSecret(){}};
 class ADreamController;
@@ -278,7 +283,7 @@ src += region(server,'bool ADreamWorldMode::Full()', 'void ADreamWorldMode::EndP
 src += region(server,'void ADreamController::ServerMoveDream_Implementation(', 'void ADreamWorldMode::Tick(')
 src += region(town,'namespace\n{')
 # Include the complete controller, host and snapshot code. Only strip UE includes.
-for translation_unit in ('RaidNetwork.cpp','PlanetNetwork.cpp','PlanetBattle.cpp'):
+for translation_unit in ('RaidNetwork.cpp','MidwayNetwork.cpp','FamilyNetwork.cpp','PlanetNetwork.cpp','PlanetBattle.cpp'):
     src += re.sub(r'^#include[^\n]*$', '', read('Private/'+translation_unit), flags=re.M) + '\n'
 src += region(read('Private/DreamFrames.cpp'),'void ADreamWorldMode::SendFrames()')
 src = src.replace('_Implementation(', '(')

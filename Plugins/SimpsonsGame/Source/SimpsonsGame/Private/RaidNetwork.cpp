@@ -22,7 +22,7 @@ void ADreamController::RetreatRaid()
 }
 void ADreamController::WatchRaid()
 {
-    if (!bReady || !RaidId || !bRaidDefender || bTravelPending || bConfirmLeave || !Opponent.IsEmpty()) return;
+    if (!bReady || bShowFamily || !RaidId || !bRaidDefender || bTravelPending || bConfirmLeave || !Opponent.IsEmpty()) return;
     // Pausing uses the same host route as the atlas, so the runner cannot be
     // hurt while its owner is looking at the defence.
     if (Panel==0) GoHome();
@@ -63,7 +63,7 @@ void ADreamController::ClientRaidBegin_Implementation(int32 Id,const FString& At
     bRaidDefender=bDefending; bConfirmRetreat=false; bRaidWon=false;
     bQueued=false; bOpenRivals=false; RaidLoot=RaidRP=0;
     RaidRole=0; RaidAmount=1;
-    for (int32 I=0;I<3;++I) if (Raid.ready[I]) { RaidRole=I; break; }
+    for (int32 I=0;I<DreamTown::Roles;++I) if (DreamRaid::Available(Raid,I)>0) { RaidRole=I; break; }
     RaidNotice.Reset();
     bShowRaid=!bDefending;
     if (!bDefending)

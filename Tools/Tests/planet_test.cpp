@@ -125,11 +125,22 @@ void Economy()
             assert(DreamTown::Valid(town) && DreamTown::Grade(town,1)==tier);
             assert(DreamTown::Total(town)==3*tier-1);
             assert(!town.cash && !town.bank && !town.box && !town.donuts);
-            assert(DreamTown::Plots-DreamTown::Count(town,0)==tier*2+1);
+            assert(DreamTown::Lots(town)==25 && DreamTown::Plots-DreamTown::Count(town,0)==tier*2+1);
             DreamTown::Town other{};
             DreamTown::Start(other,55);
+            // Reusing a previously expanded home must never leak the host's
+            // purchased land, residents or training timers to a planet site.
+            other.expansion=DreamTown::MaxExpansion;
+            other.kind[63]=other.level[63]=1;
+            other.kind[12]=other.level[12]=0;
+            other.crew[8]=1;
+            other.training[6]=9;
+            assert(DreamTown::Valid(other));
             Garrison(i,other);
-            for (int p=0;p<25;++p)
+            assert(!other.expansion && DreamTown::Valid(other));
+            for(int r=0;r<DreamTown::Roles;++r)
+                assert(town.crew[r]==other.crew[r] && !other.training[r]);
+            for (int p=0;p<DreamTown::MaxPlots;++p)
                 assert(town.kind[p]==other.kind[p] && town.level[p]==other.level[p]);
             // Simulate the regular owner's storage caps over a long production cycle.
             DreamTown::Town owner{}; DreamTown::Start(owner,i);
@@ -158,7 +169,7 @@ void Captures()
         {
             a.crew[0]=a.crew[1]=a.crew[2]=4;
             a.kind[1]=6; a.kind[2]=8;
-            for (int p=0;p<25;++p) if (a.kind[p]) a.level[p]=3;
+            for (int p=0;p<DreamTown::Lots(a);++p) if (a.kind[p]) a.level[p]=3;
             ++advanced;
         }
         else ++starters;

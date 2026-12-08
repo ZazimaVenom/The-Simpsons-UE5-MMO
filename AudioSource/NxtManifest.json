@@ -1,0 +1,29 @@
+{
+  "source": "Original synthesized UI cues and score. See Tools/NxtScore.",
+  "files": [
+    {
+      "file": "NXT_Menu.wav",
+      "frames": 1536000,
+      "loop": true,
+      "sha256": "c4d0dccded9900277bf6054f55c3350482018e6a0aa004f63260670340cd5f8a"
+    },
+    {
+      "file": "NXT_Switch.wav",
+      "frames": 6272,
+      "loop": false,
+      "sha256": "b4416fd919882fca6773375e567281118736f284a7d62e2bd912f9635a8a577d"
+    },
+    {
+      "file": "NXT_Confirm.wav",
+      "frames": 15520,
+      "loop": false,
+      "sha256": "a0a1d5a1e4d4e2fbe0b5cec109627c5bbd61ac6700c69d41d6f93af55a0d6615"
+    },
+    {
+      "file": "NXT_Welcome.wav",
+      "frames": 53760,
+      "loop": false,
+      "sha256": "5118cc57a508c8ac9ca2b74fbc3148da8c0230096f20bd02547d32a188635cdd"
+    }
+  ]
+}

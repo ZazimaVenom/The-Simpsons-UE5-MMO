@@ -1,0 +1,194 @@
+{
+  "source": "Krustyland carnival artwork and the Dream Reels vector prop sheet. Atlas regions use exclusive right and bottom bounds.",
+  "assets": {
+    "Krustyland": {
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "pixel_sha256": "68adc9497b789938d1f72f67245a2fc813ca1d3a02048a728bcc1db0ad578866",
+      "sha256": "82f6f8e6dbd38117eda97667be3bbf515cd5de5c6809b92148f7ef7e520266c0"
+    },
+    "MidwayIcons": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pixel_sha256": "fa955d54481089b1bea955159669eaf95cd0bd91cab79aacc3614e22606afa19",
+      "sha256": "9cbf97541e2cce6e8035b9904089c9b010109153bcde4c9c38dc4b5669d7b17e"
+    },
+    "AdventureProps": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "72212e353ffc653603e027fbb549db8ce7b4deffd18159b2d9e0f3a542c3e4f0",
+      "pixel_sha256": "7ff228ca4ce636f96df1ba81bebfbc1d5e5de11454a5d3aab21bd77a345343e8"
+    }
+  },
+  "regions": {
+    "MidwayIcons": [
+      {
+        "name": "Balloon",
+        "xyxy": [
+          45,
+          9,
+          349,
+          468
+        ]
+      },
+      {
+        "name": "Donut",
+        "xyxy": [
+          430,
+          52,
+          812,
+          388
+        ]
+      },
+      {
+        "name": "Jack-in-the-box",
+        "xyxy": [
+          873,
+          2,
+          1243,
+          415
+        ]
+      },
+      {
+        "name": "Ticket",
+        "xyxy": [
+          11,
+          490,
+          399,
+          780
+        ]
+      },
+      {
+        "name": "Popcorn",
+        "xyxy": [
+          436,
+          411,
+          796,
+          830
+        ]
+      },
+      {
+        "name": "Mallet",
+        "xyxy": [
+          895,
+          435,
+          1230,
+          828
+        ]
+      },
+      {
+        "name": "Bell",
+        "xyxy": [
+          12,
+          875,
+          386,
+          1216
+        ]
+      },
+      {
+        "name": "Trophy",
+        "xyxy": [
+          416,
+          843,
+          841,
+          1246
+        ]
+      },
+      {
+        "name": "Star",
+        "xyxy": [
+          842,
+          846,
+          1240,
+          1230
+        ]
+      }
+    ],
+    "AdventureProps": [
+      {
+        "name": "Sedan",
+        "xyxy": [
+          15,
+          128,
+          410,
+          315
+        ]
+      },
+      {
+        "name": "Heart",
+        "xyxy": [
+          476,
+          79,
+          779,
+          357
+        ]
+      },
+      {
+        "name": "Helper",
+        "xyxy": [
+          856,
+          76,
+          1228,
+          361
+        ]
+      },
+      {
+        "name": "Lava",
+        "xyxy": [
+          47,
+          472,
+          365,
+          785
+        ]
+      },
+      {
+        "name": "Stove",
+        "xyxy": [
+          484,
+          464,
+          768,
+          806
+        ]
+      },
+      {
+        "name": "Pad",
+        "xyxy": [
+          877,
+          494,
+          1201,
+          765
+        ]
+      },
+      {
+        "name": "GoldPage",
+        "xyxy": [
+          48,
+          884,
+          364,
+          1206
+        ]
+      },
+      {
+        "name": "Drop",
+        "xyxy": [
+          510,
+          891,
+          742,
+          1210
+        ]
+      },
+      {
+        "name": "Spark",
+        "xyxy": [
+          856,
+          867,
+          1225,
+          1215
+        ]
+      }
+    ]
+  }
+}

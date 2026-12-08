@@ -4,6 +4,7 @@
 #include "DreamRaid.h"
 #include "TownFootprints.h"
 #include "TownArt.h"
+#include "CrewArt.h"
 #include "Engine/Texture2D.h"
 #include "Input/Events.h"
 #include "Input/Reply.h"
@@ -22,9 +23,10 @@ namespace SpringfieldRaidBoard
 {
 constexpr float Width = 820.f, Height = 560.f;
 constexpr float DX = 66.f, DY = 35.2f, Apex = 151.f;
-constexpr float Radius = DX * 5.f;
 constexpr float Pitch = DY / DX;
-constexpr int32 Lots = 25;
+// The guard target and entrance ID ranges both start above the largest
+// possible building ID. Slots 0..24 retain their historical coordinates.
+constexpr int32 Lots = DreamTown::MaxPlots;
 using V = FVector2f;
 
 static V Project(float Column, float Row)
@@ -34,7 +36,7 @@ static V Project(float Column, float Row)
 
 static V Centre(int32 Plot)
 {
-    return Project(float(Plot % 5), float(Plot / 5));
+    return Project(float(DreamTown::Col(Plot)), float(DreamTown::Row(Plot)));
 }
 
 static bool InBounds(int32 Plot) { return Plot >= 0 && Plot < Lots; }
@@ -78,6 +80,16 @@ struct FView
         Pan.Y = FMath::Clamp(Pan.Y, (1.f - Zoom) * Height, 0.f);
     }
 
+    // The town grows by rings. Keep the street footprint at a constant
+    // screen size. Use the same composed camera to draw and hit-test it.
+    FView OnGrid(const DreamRaid::State& S) const
+    {
+        const float Side = float(DreamTown::SideOf(S));
+        const float K = float(DreamTown::Side) / Side;
+        const float Mid = (Side - 1.f) * .5f;
+        const V Origin = Project(2.f,2.f) - Project(Mid,Mid) * K;
+        return FView{ Zoom * K, Pan + Origin * Zoom };
+    }
     static V Fit(const FGeometry& Geo)
     {
         const auto Size = Geo.GetLocalSize();
@@ -120,8 +132,14 @@ struct FPaintBoard
 
     void Structure(int32 Layer, const FSlateBrush* Brush, V TopLeft, V Size, float Shear, FLinearColor Tint) const
     {
+        const V Top=At(TopLeft);
+        const V Extent=Size*Ratio;
+        const float Drift=Size.X*Shear*Ratio.Y;
+        const auto Local=Geo.GetLocalSize();
+        if (Top.X>Local.X || Top.X+Extent.X<0.f ||
+            Top.Y+FMath::Min(0.f,Drift)>Local.Y || Top.Y+Extent.Y+FMath::Max(0.f,Drift)<0.f) return;
         const FSlateRenderTransform Matrix(FMatrix2x2f(1.f, Shear * Ratio.Y / Ratio.X, 0.f, 1.f), V(0, 0));
-        const auto Paint = Geo.ToPaintGeometry(Size * Ratio, FSlateLayoutTransform(At(TopLeft)), Matrix, V(0, 0));
+        const auto Paint = Geo.ToPaintGeometry(Extent, FSlateLayoutTransform(Top), Matrix, V(0, 0));
         FSlateDrawElement::MakeBox(Output, Base + Layer, Paint, Brush, ESlateDrawEffect::NoPixelSnapping, Tint);
     }
 
@@ -134,6 +152,8 @@ struct FPaintBoard
         const float K = Slope * Ratio.Y / Ratio.X;
         const float Side = Half * Ratio.X;
         const V Top = At(P - V(0.f, Half * Slope));
+        const auto Local = Geo.GetLocalSize();
+        if (Top.X + Side < 0.f || Top.X - Side > Local.X || Top.Y > Local.Y || Top.Y + 2.f*K*Side < 0.f) return;
         const FSlateRenderTransform Matrix(FMatrix2x2f(1.f, K, -1.f, K), V(0.f, 0.f));
         const auto Paint = Geo.ToPaintGeometry(V(Side, Side), FSlateLayoutTransform(Top), Matrix, V(0.f, 0.f));
         FSlateDrawElement::MakeBox(Output, Base + Layer, Paint, White, ESlateDrawEffect::NoPixelSnapping, Color);
@@ -141,8 +161,29 @@ struct FPaintBoard
 
     void Line(int32 Layer, V A, V B, FLinearColor Color, float Thickness = 1.5f) const
     {
-        FSlateDrawElement::MakeLines(Output, Base + Layer, Geo.ToPaintGeometry(), TArray<V>{ At(A), At(B) },
-            ESlateDrawEffect::None, Color, true, Thickness * Ratio.X);
+        // At maximum zoom most of the 432 street markings on a full
+        // block are offscreen. Reject those before allocating Slate points.
+        const V Start=At(A), End=At(B);
+        const float Weight=Thickness*Ratio.X, Margin=Weight+1.f;
+        const auto Local=Geo.GetLocalSize();
+        if ((Start.X < -Margin && End.X < -Margin) || (Start.Y < -Margin && End.Y < -Margin) ||
+            (Start.X > Local.X+Margin && End.X > Local.X+Margin) ||
+            (Start.Y > Local.Y+Margin && End.Y > Local.Y+Margin)) return;
+        FSlateDrawElement::MakeLines(Output, Base + Layer, Geo.ToPaintGeometry(), TArray<V>{ Start, End },
+            ESlateDrawEffect::None, Color, true, Weight);
+    }
+
+    void Ring(int32 Layer, V P, V Radii, FLinearColor Color, float Thickness) const
+    {
+        TArray<V> Points;
+        Points.Reserve(17);
+        for (int32 I=0;I<=16;++I)
+        {
+            const float Theta=.39269908f*float(I);
+            Points.Add(At(P+V(FMath::Cos(Theta),FMath::Sin(Theta))*Radii));
+        }
+        FSlateDrawElement::MakeLines(Output,Base+Layer,Geo.ToPaintGeometry(),MoveTemp(Points),
+            ESlateDrawEffect::None,Color,true,Thickness*Ratio.X);
     }
 
     void Outline(int32 Layer, V P, float Half, FLinearColor Color, float Thickness) const
@@ -178,15 +219,15 @@ struct FPaintBoard
 // Gate ids increase clockwise starting on the upper right. Extend each entry
 // outward along its grid axis so its button stays clear of defenders and roofs.
 // The dotted lead-in ends at the exact simulation coordinate.
-static V Entry(int32 Gate)
+static V Entry(const DreamRaid::State& S, int32 Gate)
 {
-    return Project(DreamRaid::GateX(Gate), DreamRaid::GateY(Gate));
+    return Project(DreamRaid::GateX(S, Gate), DreamRaid::GateY(S, Gate));
 }
 
-static V Pad(int32 Gate)
+static V Pad(const DreamRaid::State& S, int32 Gate)
 {
     const V Offset[] = { V(1, -1), V(1, 1), V(-1, 1), V(-1, -1) };
-    return Entry(Gate) + Offset[Gate / 5] * V(.42f * DX, .7f * DY);
+    return Entry(S, Gate) + Offset[Gate / DreamTown::SideOf(S)] * V(.42f * DX, .7f * DY);
 }
 
 // Pad ids are disjoint from plot ids. Use exactly the same test for cursor
@@ -195,24 +236,25 @@ static int32 Pick(const DreamRaid::State& S, V Point, bool bAllowDrop)
 {
     if (bAllowDrop && DreamRaid::Reserve(S) > 0)
     {
-        for (int32 Gate = 0; Gate < DreamRaid::Gates; ++Gate)
+        for (int32 Gate = 0; Gate < DreamRaid::GateCount(S); ++Gate)
         {
-            const V D = Point - Pad(Gate);
+            const V D = Point - Pad(S, Gate);
             if (FMath::Abs(D.X) / 29.f + FMath::Abs(D.Y) / 24.f <= 1.f) return Lots + Gate;
         }
     }
     // Preserve a clear centre for every building behind a tall neighbour.
-    for (int32 I = 0; I < Lots; ++I)
+    const int32 Side = DreamTown::SideOf(S);
+    for (int32 I = 0; I < DreamTown::Lots(S); ++I)
     {
         if (!S.hp[I]) continue;
         const V D = Point - Centre(I);
         if (FMath::Abs(D.X) / DX + FMath::Abs(D.Y) / DY < .53f) return I;
     }
-    for (int32 Depth = 8; Depth >= 0; --Depth)
+    for (int32 Depth = 2 * (Side - 1); Depth >= 0; --Depth)
     {
-        for (int32 Col = FMath::Max(0, Depth - 4); Col <= FMath::Min(4, Depth); ++Col)
+        for (int32 Col = FMath::Max(0, Depth - Side + 1); Col <= FMath::Min(Side - 1, Depth); ++Col)
         {
-            const int32 I = (Depth - Col) * 5 + Col;
+            const int32 I = DreamTown::Lot(Col,Depth - Col);
             if (!S.hp[I]) continue;
             const V D = Point - Centre(I);
             if (TownFootprints::Contains(S.kind[I], DX, DY, D.X, D.Y)) return I;
@@ -268,6 +310,7 @@ public:
     {
         Owner = PC;
         Art.Load();
+        CrewArt.Load();
         for (int32 I = 0; I < 8; ++I) Bart[I].Load(FString::Printf(TEXT("BartRun%d"), I));
         for (int32 I = 0; I < 4; ++I) Hero[I].Load(FString::Printf(TEXT("HeroBartRun%d"), I));
         HeroIdle.Load(TEXT("HeroBart"));
@@ -312,7 +355,7 @@ public:
         else SampleAge += Delta;
         for (int32 I = 0; I < S.sent; ++I) Crew[I].Update(S.units[I], Period, Delta, bPlaying);
         for (int32 I = 0; I < S.guards; ++I) Defenders[I].Update(S.guard[I], Period, Delta, bPlaying);
-        for (int32 I = 0; I < Lots; ++I)
+        for (int32 I = 0; I < DreamTown::Lots(S); ++I)
         {
             if (S.hp[I] <= 0 && PreviousHP[I] > 0) Collapse[I] = .7f;
             else Collapse[I] = FMath::Max(0.f, Collapse[I] - Delta);
@@ -323,6 +366,7 @@ public:
     virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override
     {
         const V Pointer = FView::LocalPoint(Geometry, Event);
+        PointerY = Pointer.Y;
         if (HasMouseCapture() && Event.IsMouseButtonDown(EKeys::RightMouseButton))
         {
             View.Pan += Pointer - LastDrag;
@@ -330,24 +374,28 @@ public:
             LastDrag = Pointer;
             Hover = -1;
         }
-        else Hover = Hit(View.ToWorld(Pointer));
+        else Hover = Hit(Pointer);
         return FReply::Handled();
     }
 
     virtual FReply OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override
     {
         const V Pointer = FView::LocalPoint(Geometry, Event);
+        PointerY = Pointer.Y;
         const V Before = View.ToWorld(Pointer);
-        View.Zoom = FMath::Clamp(View.Zoom + Event.GetWheelDelta() * .16f, 1.f, 1.96f);
+        const auto* PC = Owner.Get();
+        const float Limit = PC ? 1.96f * float(DreamTown::SideOf(PC->Raid)) / float(DreamTown::Side) : 1.96f;
+        View.Zoom = FMath::Clamp(View.Zoom + Event.GetWheelDelta() * .16f, 1.f, Limit);
         View.Pan = Pointer - Before * View.Zoom;
         View.ClampPan();
-        Hover = Hit(View.ToWorld(Pointer));
+        Hover = Hit(Pointer);
         return FReply::Handled();
     }
 
     virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
     {
         const V Pointer = FView::LocalPoint(Geometry, Event);
+        PointerY = Pointer.Y;
         if (Event.GetEffectingButton() == EKeys::RightMouseButton)
         {
             LastDrag = Pointer;
@@ -360,11 +408,11 @@ public:
             return FReply::Handled();
         }
         if (Event.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
-        const int32 Plot = Hit(View.ToWorld(Pointer));
+        const int32 Plot = Hit(Pointer);
         ADreamController* PC = Owner.Get();
         if (PC && CanOrder(*PC))
         {
-            if (Plot >= Lots && Plot < Lots + DreamRaid::Gates) PC->DeployRaid(Plot - Lots);
+            if (Plot >= Lots && Plot < Lots + DreamRaid::GateCount(PC->Raid)) PC->DeployRaid(Plot - Lots);
             else if (InBounds(Plot) && PC->Raid.hp[Plot] > 0) PC->FocusRaid(Plot);
         }
         return FReply::Handled();
@@ -380,6 +428,7 @@ public:
     virtual void OnMouseLeave(const FPointerEvent& Event) override
     {
         Hover = -1;
+        PointerY = -1.f;
         SLeafWidget::OnMouseLeave(Event);
     }
 
@@ -388,10 +437,12 @@ private:
     FView View;
     V LastDrag = V(0, 0);
     FTownArt Art;
+    FSpringfieldCrewArt CrewArt;
     FSprite Bart[8], IdleBart, Hero[4], HeroIdle, Lisa, Germ, Guard, Burst, Page, Balloon;
     FWalker Crew[DreamRaid::MaxUnits], Defenders[DreamRaid::MaxGuards];
     int32 PreviousHP[Lots] = {};
     float Collapse[Lots] = {};
+    float PointerY = -1.f;
     float Clock = 0.f, Period = .1f, SampleAge = 0.f;
     int32 Hover = -1, LastTick = -1, LastRaid = -1;
 
@@ -405,16 +456,22 @@ private:
         const ADreamController* PC = Owner.Get();
         if (!PC) return -1;
         const auto& S = PC->Raid;
-        return Pick(S, Point, CanOrder(*PC));
+        return Pick(S, View.OnGrid(S).ToWorld(Point), CanOrder(*PC));
     }
 
-    void Streets(const FPaintBoard& P) const
+    void Landscape(const FPaintBoard& P) const
     {
         P.Rect(0, V(0, 0), V(Width, Height), TownColour(0x69AB40));
         P.Image(0, Art.Backdrop(), V(0, 0), V(Width, Height));
-        const float Flight = FMath::Fmod(Clock * 7.f + 154.f, Width + 100.f) - 50.f;
+        const float Flight = FMath::Fmod(Clock * 7.f + 376.f, Width + 100.f) - 50.f;
         P.Grounded(1, Balloon.Get(), V(Flight, 56.f + FMath::Sin(Clock * .74f) * 5.f), 38, 46);
-        const V Middle = Centre(12);
+    }
+    void Streets(const FPaintBoard& P, const DreamRaid::State& S) const
+    {
+        const int32 Side = DreamTown::SideOf(S);
+        const float Mid = float(Side - 1) * .5f;
+        const float Radius = DX * float(Side);
+        const V Middle = Project(Mid, Mid);
         P.Diamond(1, Middle + V(0, 5), Radius + 19, TownColour(0x244A29, .58f));
         P.Diamond(1, Middle, Radius + 18, TownColour(0x263548));
         P.Diamond(1, Middle, Radius + 15, TownColour(0xFBF4DB));
@@ -422,10 +479,10 @@ private:
         P.Outline(2, Middle, Radius + 6, TownColour(0x38475D), 1.4f);
 
         // Centre markings line up with the internal grid and the service loop.
-        for (int32 Street = 0; Street <= 5; ++Street)
+        for (int32 Street = 0; Street <= Side; ++Street)
         {
             const float Axis = float(Street) - .5f;
-            for (int32 Section = 0; Section < 5; ++Section)
+            for (int32 Section = 0; Section < Side; ++Section)
             {
                 for (int32 Dash = 0; Dash < 3; ++Dash)
                 {
@@ -436,7 +493,7 @@ private:
                 }
             }
         }
-        for (int32 Plot = 0; Plot < Lots; ++Plot)
+        for (int32 Plot = 0; Plot < DreamTown::Lots(S); ++Plot)
         {
             const V C = Centre(Plot);
             const bool bSunny = (Plot % 2 == 0);
@@ -463,25 +520,25 @@ private:
         const bool bReady = DreamRaid::Available(S, PC.RaidRole) > 0;
         const auto Ink = TownColour(0x0A1029);
         const auto Mint = TownColour(0x79F6DF);
-        for (int32 G = 0; G < DreamRaid::Gates; ++G)
+        for (int32 G = 0; G < DreamRaid::GateCount(S); ++G)
         {
             const bool bHover = G + Lots == Hover;
             const float Pulse = FMath::Sin(Clock * 4.6f - float(G) * .63f);
             const float Half = bHover ? 24.f : 20.f + Pulse * .8f;
-            const V At = Pad(G);
+            const V At = Pad(S, G);
             const auto Tint = !bReady ? TownColour(0xBBC9E7) : bHover ? TownColour(0xFFDC38) : Mint;
-            const V Path = Entry(G) - At;
+            const V Path = Entry(S, G) - At;
             for (int32 Dot = 0; Dot < 3; ++Dot)
             {
                 const float U = (float(Dot) + FMath::Fmod(Clock * 2.f, 1.f)) / 3.f;
                 P.Diamond(5, At + Path * U, bHover ? 3.5f : 2.4f, Ink, .85f);
                 P.Diamond(5, At + Path * U, bHover ? 2.5f : 1.5f, Tint, .85f);
             }
-            P.Diamond(50, At + V(0, 3), Half + 1.f, TownColour(0x162442, .68f), .77f);
-            P.Diamond(50, At, Half + 1.f, Ink, .77f);
-            P.Diamond(50, At, Half - 2.f, Tint, .77f);
-            P.Rect(51, At - V(6, 1.6f), V(12, 3.2f), Ink);
-            P.Rect(51, At - V(1.6f, 6), V(3.2f, 12), Ink);
+            P.Diamond(68, At + V(0, 3), Half + 1.f, TownColour(0x162442, .68f), .77f);
+            P.Diamond(68, At, Half + 1.f, Ink, .77f);
+            P.Diamond(68, At, Half - 2.f, Tint, .77f);
+            P.Rect(69, At - V(6, 1.6f), V(12, 3.2f), Ink);
+            P.Rect(69, At - V(1.6f, 6), V(3.2f, 12), Ink);
         }
     }
 
@@ -498,8 +555,8 @@ private:
             for (float Sign : { -1.f, 1.f })
             {
                 const V End = Arrow + V(Sign * 9.f, 5.f);
-                P.Line(47, Arrow, End, TownColour(0x12183B), 6.f);
-                P.Line(48, Arrow, End, Tint, 3.4f);
+                P.Line(65, Arrow, End, TownColour(0x12183B), 6.f);
+                P.Line(66, Arrow, End, Tint, 3.4f);
             }
         }
         if (Plot != Hover) return;
@@ -534,9 +591,9 @@ private:
             const float Angle = float(I) * .897598f;
             const V Offset(FMath::Cos(Angle), .37f * FMath::Sin(Angle) - .65f);
             const V Point = Foot + Offset * (Size * Age);
-            P.Diamond(44, Point, Size * (.22f - .14f * Age), TownColour(0xFFEECA, 1.f - Age), .82f);
+            P.Diamond(62, Point, Size * (.22f - .14f * Age), TownColour(0xFFEECA, 1.f - Age), .82f);
             if (I % 3 == 0)
-                P.Diamond(44, Point + V(4, -5), 3.4f, TownColour(0xFFF6DC, 1.f - Age), 1.f);
+                P.Diamond(62, Point + V(4, -5), 3.4f, TownColour(0xFFF6DC, 1.f - Age), 1.f);
         }
     }
 
@@ -559,7 +616,7 @@ private:
         {
             const float T = 1.f - Collapse[Plot] / .7f;
             Cloud(P, C, T, 58.f);
-            P.Outline(43, C, 27.f + 38.f * T, TownColour(0xFFF3BC, 1.f - T), 3.f);
+            P.Outline(61, C, 27.f + 38.f * T, TownColour(0xFFF3BC, 1.f - T), 3.f);
         }
     }
 
@@ -597,7 +654,7 @@ private:
             P.Diamond(Layer + 2, Wisp, 5.f + 4.f * T, TownColour(0x433B4E, .68f * (1.f - T)), .82f);
         }
         if (Flash > 0.f)
-            P.Grounded(42, Burst.Get(), C + V(11, -7), 16.f + Flash * 24.f, 22.f);
+            P.Grounded(60, Burst.Get(), C + V(11, -7), 16.f + Flash * 24.f, 22.f);
 
         const V Bar = C + V(0, 16.f);
         const bool bHouse = Plot == S.hq;
@@ -605,12 +662,12 @@ private:
         if (bHouse || bPriority || S.hp[Plot] < S.maxHp[Plot] || DreamRaid::Range(Kind) > 0.f)
         {
             const float Span = bHouse ? 45.f : 34.f;
-            Health(P, 34, Bar, S.hp[Plot], S.maxHp[Plot], Span, TownColour(bCritical ? 0xFF657D : 0xFF96B6));
+            Health(P, 52, Bar, S.hp[Plot], S.maxHp[Plot], Span, TownColour(bCritical ? 0xFF657D : 0xFF96B6));
             if (bHouse)
             {
                 const V HQLabelPosition = Bar - V(46, 8);
-                P.Rect(36, HQLabelPosition, V(22, 16), TownColour(0x0B1028));
-                P.Text(37, HQLabelPosition + V(2, 0), TEXT("HQ"), 8, TownColour(0xFFDF38));
+                P.Rect(54, HQLabelPosition, V(22, 16), TownColour(0x0B1028));
+                P.Text(55, HQLabelPosition + V(2, 0), TEXT("HQ"), 8, TownColour(0xFFDF38));
             }
         }
     }
@@ -656,6 +713,11 @@ private:
     void Response(const FPaintBoard& P, const DreamRaid::State& S, int32 Plot) const
     {
         if (!S.hp[Plot] || !DreamRaid::Active(S)) return;
+        if (S.jam[Plot] || S.slow[Plot])
+        {
+            Status(P, Centre(Plot)+V(0,-31), S.jam[Plot], S.slow[Plot], 0, 0);
+            if (S.jam[Plot]) return;
+        }
         V Target;
         if (!TargetPoint(S, S.aim[Plot], true, Target)) return;
         const V Start = Centre(Plot) - V(0, 25);
@@ -665,9 +727,9 @@ private:
         {
             const float T = FMath::Clamp(1.f - Swing * 2.f, 0.f, 1.f);
             const V Toss = Start + (Target - Start) * T - V(0, 22.f * FMath::Sin(3.141593f * T));
-            P.Diamond(43, Toss + V(0, 1), 7.f, TownColour(0x16183C), .93f);
-            P.Diamond(43, Toss, 5.8f, Pink, .93f);
-            P.Diamond(43, Toss - V(1, 1), 2.3f, TownColour(0xFFF7CF), .93f);
+            P.Diamond(61, Toss + V(0, 1), 7.f, TownColour(0x16183C), .93f);
+            P.Diamond(61, Toss, 5.8f, Pink, .93f);
+            P.Diamond(61, Toss - V(1, 1), 2.3f, TownColour(0xFFF7CF), .93f);
         }
         else if (S.cd[Plot] <= 5 && SampleAge < .45f)
         {
@@ -675,10 +737,163 @@ private:
             for (int32 I = 1; I <= 6; ++I)
             {
                 const V Dot = Start + (Target - Start) * (float(I) / 7.f);
-                P.Diamond(37, Dot, 2.35f, TownColour(0x25163C), .9f);
-                P.Diamond(37, Dot, 1.6f, Pink, .9f);
+                P.Diamond(55, Dot, 2.35f, TownColour(0x25163C), .9f);
+                P.Diamond(55, Dot, 1.6f, Pink, .9f);
             }
-            P.Outline(37, Target + V(0, 14), 15.f + FMath::Sin(Clock * 13.f) * 2.f, Pink, 2.4f);
+            P.Outline(55, Target + V(0, 14), 15.f + FMath::Sin(Clock * 13.f) * 2.f, Pink, 2.4f);
+        }
+    }
+
+    void Status(const FPaintBoard& P,V At,int32 Jam,int32 Slow,int32 Heal,int32 Cheer) const
+    {
+        const auto Ink=TownColour(0x17142D);
+        if (Remaining(Jam)>0.f)
+        {
+            // Amber double bars mean a temporary blackout.
+            const V Pause=At+V(0,1.4f*FMath::Sin(Clock*13.f));
+            P.Diamond(63,Pause,11,Ink,1.f);
+            for (float X : {-4.f,1.f}) P.Rect(64,Pause+V(X,-4),V(3,8),TownColour(0xFFCF32));
+        }
+        else if (Remaining(Slow)>0.f)
+        {
+            const V Gum=At+V(0,2.f*FMath::Sin(Clock*8.f));
+            P.Ring(63,Gum,V(6,6),Ink,4.6f);
+            P.Ring(64,Gum,V(6,6),TownColour(0xFF89C9),2.9f);
+            P.Diamond(65,Gum-V(2,2),1.7f,TownColour(0xFFFFEF),1.f);
+        }
+        if (Remaining(Heal)>0.f)
+        {
+            const float Age=FMath::Min(1.f,Remaining(Heal)*2.f);
+            const V Plus=At+V(11.f,-10.f*(1.f-Age));
+            const auto Mint=TownColour(0x96FF9E,Age);
+            P.Line(63,Plus-V(5,0),Plus+V(5,0),Ink,5.f);
+            P.Line(63,Plus-V(0,5),Plus+V(0,5),Ink,5.f);
+            P.Line(64,Plus-V(5,0),Plus+V(5,0),Mint,3.f);
+            P.Line(64,Plus-V(0,5),Plus+V(0,5),Mint,3.f);
+        }
+        if (Remaining(Cheer)>0.f)
+        {
+            const V Rise=At+V(-12,-2.f-1.8f*FMath::Sin(Clock*10.f));
+            for(float Side : {-1.f,1.f})
+            {
+                P.Line(63,Rise,Rise+V(4.f*Side,4.f),Ink,5.f);
+                P.Line(64,Rise,Rise+V(4.f*Side,4.f),TownColour(0xFFE14E),3.f);
+            }
+        }
+    }
+
+    void Spark(const FPaintBoard& P,V A,V B,float Glow) const
+    {
+        V From=A;
+        const float Jitter=FMath::Sin(Clock*48.f);
+        for(int32 I=1;I<=5;++I)
+        {
+            const float Offset=I==5?0.f:(I%2?1.f:-1.f)*(3.f+1.5f*Jitter);
+            const V To=A+(B-A)*(.2f*float(I))+V(.6f*Offset+Jitter*Offset,Offset);
+            P.Line(60,From,To,TownColour(0x135970,Glow),5.f);
+            P.Line(61,From,To,TownColour(0xFFFA6C,Glow),2.6f);
+            From=To;
+        }
+        P.Diamond(62,B,6.f*Glow,TownColour(0xFFFBEC),1.4f);
+    }
+
+    // Effects use the host's primary and secondary IDs. They never search
+    // for their own victim or send a second command over the network.
+    void Special(const FPaintBoard& P,const DreamRaid::State& S,const DreamRaid::Unit& U,
+        bool bGuard,V Origin,V Target,float T) const
+    {
+        const auto Ink=TownColour(0x17142D);
+        const auto Pink=TownColour(0xFF82C1);
+        const auto Cream=TownColour(0xFFFAE1);
+        const auto Gold=TownColour(0xFFDC31);
+        const float Lift=FMath::Sin(T*3.14159265f);
+        const float Fade=1.f-T;
+        const V Path=Target-Origin;
+        const V Arc=Origin+Path*T-V(0,16*Lift);
+        switch(U.role)
+        {
+        case 3:
+        {
+            // The frosted ring flies to the actual recipient. A full team
+            // gets the ordinary toss instead of a misleading healing trail.
+            V End=Target;
+            const bool bGift=U.link>=0 && U.link<(bGuard?S.guards:S.sent);
+            if (bGift) End=Feet(S,U.link,bGuard)-V(0,17);
+            const V D=Origin+(End-Origin)*T-V(0,23*Lift);
+            P.Ring(60,D,V(5,4.4f),Ink,5.8f);
+            P.Ring(61,D,V(5,4.4f),Pink,3.7f);
+            P.Diamond(62,D+V(-3,-3),1.7f,Cream,1.f);
+            P.Diamond(62,D+V(4,2),1.45f,Gold,1.f);
+            if (bGift) P.Diamond(61,Target,4.f*Fade,Gold,1.f);
+            break;
+        }
+        case 4:
+        {
+            Spark(P,Origin,Target,Fade);
+            V Second;
+            if (U.link>=0 && TargetPoint(S,U.link,bGuard,Second)) Spark(P,Target,Second,Lift);
+            break;
+        }
+        case 5:
+        {
+            const float Sign=Path.X<0?-1.f:1.f;
+            const V Nose=Arc+V(9*Sign,-2);
+            P.Line(60,Arc-V(9*Sign,4),Nose,Ink,5.f);
+            P.Line(60,Arc-V(5*Sign,-6),Nose,Ink,5.f);
+            P.Line(61,Arc-V(9*Sign,4),Nose,Cream,3.f);
+            P.Line(61,Arc-V(5*Sign,-6),Nose,TownColour(0xFFB347),3.f);
+            break;
+        }
+        case 6:
+        {
+            const V Bag=Origin+Path*FMath::Min(1.f,T*1.7f)-V(0,6.f*Lift);
+            P.Rect(60,Bag-V(6,7),V(12,14),Ink);
+            P.Rect(61,Bag-V(4.5f,5.5f),V(9,11),TownColour(0xF6C580));
+            P.Rect(62,Bag-V(4.5f,2),V(9,3),TownColour(0x06BCB3));
+            for (float Y : {-4.f,3.f})
+                P.Line(60,Bag-V(0,Y)-Path*.28f,Bag-V(0,Y)-Path*.12f,Cream,1.7f);
+            break;
+        }
+        case 7:
+        {
+            const float R=4.f+3.5f*Lift;
+            P.Ring(60,Arc,V(R,R),Ink,4.f);
+            P.Ring(61,Arc,V(R,R),Pink,2.5f);
+            P.Diamond(62,Arc-V(.34f*R,.36f*R),2.f,Cream,1.f);
+            break;
+        }
+        case 8:
+        {
+            const V Ball=Origin+Path*FMath::Min(1.f,T*1.6f)+V(0,8.f-4.f*Lift);
+            P.Ring(60,Ball,V(4,4),Ink,8.f);
+            P.Ring(61,Ball,V(3.2f,3.2f),TownColour(0x5082F6),6.f);
+            for (int32 I=0;I<3;++I)
+            {
+                const float A=T*8.f+float(I)*2.0943951f;
+                P.Diamond(62,Ball+V(FMath::Cos(A),FMath::Sin(A))*2.7f,1.45f,Ink,1.f);
+            }
+            if (T>.56f)
+            {
+                const float Progress=(T-.56f)/.44f;
+                P.Ring(60,Target+V(0,14),V(DX,DY)*(1.6263456f*Progress),
+                    TownColour(0xA9D8FF,1.f-Progress),2.f);
+            }
+            break;
+        }
+        case 9:
+        {
+            for (int32 I=0;I<5;++I)
+            {
+                const float A=3.35f+.68f*float(I);
+                const V Ray=V(FMath::Cos(A),FMath::Sin(A))*(12.f+10.f*T);
+                P.Line(60,Origin+Ray,Origin+Ray*1.45f,TownColour(I%2?0xFF576B:0xFFE047,Fade),3.f);
+            }
+            P.Diamond(61,Arc,6.5f,Ink,1.f);
+            P.Diamond(62,Arc,4.9f,TownColour(0xFF576B),1.f);
+            P.Diamond(63,Arc,2.f,Cream,1.f);
+            break;
+        }
+        default: break;
         }
     }
 
@@ -704,46 +919,59 @@ private:
         const float Lunge = Swing > 0.f ? FMath::Sin(T * 3.141593f) : 0.f;
         const int32 Frame = FMath::FloorToInt(Clock * 11.f + float(Slot)) % 8;
         const FSlateBrush* Sprite = nullptr;
-        if (Unit.role == 2) Sprite = bGuard ? Guard.Get(bLeft) : Germ.Get(bLeft);
+        if (Unit.role >= 3)
+        {
+            const bool bCelebrating=DreamRaid::Ended(S) &&
+                ((S.phase==DreamRaid::Victory)!=bGuard);
+            const int32 Pose=bCelebrating ? 6 : Flash>.24f ? 7 : Swing>0.f ?
+                (Unit.role==9?6:5) : bMoving?1+Frame%4:0;
+            Sprite=CrewArt.Get(Unit.role,Pose,bLeft);
+        }
+        else if (Unit.role == 2) Sprite = bGuard ? Guard.Get(bLeft) : Germ.Get(bLeft);
         else if (Unit.role == 1) Sprite = Lisa.Get(!bLeft);
         else if (bGuard) Sprite = bMoving ? Hero[Frame % 4].Get(bLeft) : HeroIdle.Get(bLeft);
         else Sprite = bMoving ? Bart[Frame].Get(bLeft) : IdleBart.Get(bLeft);
         const float Lift = Unit.role == 1 ? 6.f + 3.f * Hop : (bMoving ? 2.8f : 1.f) * Hop;
         const V Foot = At + V((bLeft ? -5.f : 5.f) * Lunge, -Lift - 3.f * Lunge);
         const auto Team = TownColour(bGuard ? 0xFF92B6 : 0x79F5E3);
-        P.Diamond(38, At + V(0, 1), 12.f, TownColour(0x181E38, .75f), .34f);
-        P.Diamond(38, At, 9.f, Team, .32f);
+        P.Diamond(56, At + V(0, 1), 12.f, TownColour(0x181E38, .75f), .34f);
+        P.Diamond(56, At, 9.f, Team, .32f);
         if (bMoving)
         {
             const float Age = FMath::Fmod(Clock * 3.1f + float(Slot) * .24f, 1.f);
             const V Dot = At + V((bLeft ? 1.f : -1.f) * (6.f + 8.f * Age), -4.f * Age);
-            P.Diamond(38, Dot, 2.f + Age * 2.f, TownColour(0xFFF1D0, .84f * (1.f - Age)), .8f);
+            P.Diamond(56, Dot, 2.f + Age * 2.f, TownColour(0xFFF1D0, .84f * (1.f - Age)), .8f);
         }
-        const V Extent = FPaintBoard::SizeOf(Sprite, 32.f, bGuard ? 26.f : 33.f);
+        const float CastSize=bGuard?33.f:40.f;
+        const V Extent = Unit.role>=3 ? V(CastSize,CastSize) : FPaintBoard::SizeOf(Sprite, 32.f, bGuard ? 26.f : 33.f);
+        const float Ground = Unit.role>=3 ? Extent.Y*(240.f/256.f) : Extent.Y;
         if (Sprite)
-            P.Image(39, Sprite, Foot - V(Extent.X * .5f, Extent.Y), Extent,
+            P.Image(57, Sprite, Foot - V(Extent.X * .5f, Ground), Extent,
                 Flash > 0.f ? FLinearColor(1.7f, .49f, .56f, 1.f) : FLinearColor::White);
         else
-            P.Diamond(39, Foot - V(0, 9), 9.f, Team, 1.f);
+            P.Diamond(57, Foot - V(0, 9), 9.f, Team, 1.f);
 
-        if (Swing > 0.f && bTarget)
+        if (Swing > 0.f && bTarget && DreamRaid::Active(S))
         {
-            if (Unit.role == 1)
+            if (Unit.role>=3) Special(P,S,Unit,bGuard,Foot-V(0,16),Target,T);
+            else if (Unit.role == 1)
             {
                 const V Origin = Foot - V(0, 16);
                 const V Arc = Origin + (Target - Origin) * T - V(0, 16.f * Lunge);
-                P.Grounded(42, Page.Get(), Arc, 14, 12);
+                P.Grounded(60, Page.Get(), Arc, 14, 12);
             }
             else
             {
                 const V Mid = Foot - V(0, 13);
                 const V End = Mid + (Target - Mid) * (.28f + .55f * Lunge);
-                P.Diamond(42, End, 5.f, TownColour(0x232649), .84f);
-                P.Diamond(42, End, 3.8f, bGuard ? Team : TownColour(0xFFDA29), .84f);
+                P.Diamond(60, End, 5.f, TownColour(0x232649), .84f);
+                P.Diamond(60, End, 3.8f, bGuard ? Team : TownColour(0xFFDA29), .84f);
             }
         }
-        if (Flash > 0.f) P.Grounded(42, Burst.Get(), Foot + V(7, -6), 12, 12);
-        Health(P, 40, Foot - V(0, Extent.Y + 5.f), Unit.hp, Unit.maxHp, 19.f, Team);
+        if (Flash > 0.f) P.Grounded(60, Burst.Get(), Foot + V(7, -6), 12, 12);
+        const V Meter=Foot-V(0, Ground + 4.f);
+        Health(P, 58, Meter, Unit.hp, Unit.maxHp, 19.f, Team);
+        if (DreamRaid::Active(S)) Status(P,Meter-V(0,9),Unit.jam,Unit.slow,Unit.heal,Unit.cheer);
     }
 
     void Labels(const FPaintBoard& Fixed, const ADreamController& PC) const
@@ -753,12 +981,16 @@ private:
         const auto Pink = TownColour(0xFFA0BD);
         const auto Mint = TownColour(0x79F5E3);
         const auto Paper = TownColour(0xFFFCE9);
-        Fixed.Rect(0, V(12, 12), V(244, 30), Ink);
-        Fixed.Diamond(1, V(27, 27), 6.f, Mint, .88f);
-        Fixed.Text(1, V(39, 18), TEXT("Invaders"), 10, Paper);
-        Fixed.Diamond(1, V(133, 27), 6.f, Pink, .88f);
-        Fixed.Text(1, V(145, 18), TEXT("Defenders"), 10, Paper);
-
+        // Keep the hovered pad clear of the fixed HUD after zoom and pan.
+        if (PointerY < 0.f || PointerY > 72.f)
+        {
+            Fixed.Rect(0, V(12, 12), V(244, 30), Ink);
+            Fixed.Diamond(1, V(27, 27), 6.f, Mint, .88f);
+            Fixed.Text(1, V(39, 18), TEXT("Invaders"), 10, Paper);
+            Fixed.Diamond(1, V(133, 27), 6.f, Pink, .88f);
+            Fixed.Text(1, V(145, 18), TEXT("Defenders"), 10, Paper);
+        }
+        if (PointerY>484.f) return;
         const int32 Plot = InBounds(Hover) ? Hover : S.focus;
         FString Caption;
         if (Hover >= Lots && CanOrder(PC) && DreamRaid::Reserve(S) > 0)
@@ -791,30 +1023,32 @@ private:
     virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&,
         FSlateWindowElementList& Output, int32 LayerId, const FWidgetStyle&, bool) const override
     {
-        const FPaintBoard Fixed(Geometry, Output, LayerId + 52, FView{});
+        const FPaintBoard Fixed(Geometry, Output, LayerId + 70, FView{});
         const ADreamController* PC = Owner.Get();
         if (!PC || PC->Raid.phase == DreamRaid::Idle)
         {
             Fixed.Rect(0, V(0, 0), V(Width, Height), TownColour(0x1C234A));
             Fixed.Text(1, V(299, 268), TEXT("Opening Springfield..."), 15, TownColour(0xFFFFE1));
-            return LayerId + 53;
+            return LayerId + 71;
         }
         const auto& S = PC->Raid;
-        const FPaintBoard P(Geometry, Output, LayerId, View);
-        Streets(P);
+        Landscape(FPaintBoard(Geometry, Output, LayerId, View));
+        const FPaintBoard P(Geometry, Output, LayerId, View.OnGrid(S));
+        Streets(P, S);
+        const int32 Side = DreamTown::SideOf(S);
         if (Hover != S.focus) Highlight(P, S, Hover, false);
         Highlight(P, S, S.focus, true);
-        for (int32 Depth = 0; Depth <= 8; ++Depth)
+        for (int32 Depth = 0; Depth <= 2 * (Side - 1); ++Depth)
         {
-            for (int32 Col = FMath::Max(0, Depth - 4); Col <= FMath::Min(4, Depth); ++Col)
-                Building(P, S, (Depth - Col) * 5 + Col, Depth);
+            for (int32 Col = FMath::Max(0, Depth - Side + 1); Col <= FMath::Min(Side - 1, Depth); ++Col)
+                Building(P, S, DreamTown::Lot(Col,Depth - Col), Depth);
         }
-        for (int32 I = 0; I < Lots; ++I) Response(P, S, I);
+        for (int32 I = 0; I < DreamTown::Lots(S); ++I) Response(P, S, I);
         for (int32 I = 0; I < S.guards; ++I) Resident(P, S, I, true);
         for (int32 I = 0; I < S.sent; ++I) Resident(P, S, I, false);
         Entrances(P, *PC);
         Labels(Fixed, *PC);
-        return LayerId + 53;
+        return LayerId + 71;
     }
 };
 }
@@ -833,36 +1067,54 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDreamRaidBoardLayoutTest, "TheSimpsonsUE5.Inva
 bool FDreamRaidBoardLayoutTest::RunTest(const FString&)
 {
     using namespace SpringfieldRaidBoard;
-    DreamRaid::State Snapshot{};
-    Snapshot.phase = DreamRaid::Playing;
-    Snapshot.ready[0] = 1;
-    for (int32 Plot = 0; Plot < Lots; ++Plot)
+    for (int32 Extra=0; Extra<=DreamTown::MaxSide-DreamTown::Side; ++Extra)
     {
-        Snapshot.kind[Plot] = 1 + Plot % DreamTown::Kinds;
-        Snapshot.hp[Plot] = 100;
-    }
-    for (int32 Plot = 0; Plot < Lots; ++Plot)
-        TestEqual(TEXT("A rear plot remains selectable behind a neighbour"), Pick(Snapshot, Centre(Plot), true), Plot);
-    for (int32 G = 0; G < DreamRaid::Gates; ++G)
-    {
-        const V C = Pad(G);
-        TestTrue(TEXT("Each entry fits on screen"),
-            C.X >= 29.f && C.X <= Width - 29.f && C.Y >= 24.f && C.Y <= Height - 24.f);
-        TestEqual(TEXT("Entry selects the correct deployment lane"), Pick(Snapshot, C, true), Lots + G);
-        TestTrue(TEXT("Spectators cannot deploy"), Pick(Snapshot, C, false) < Lots);
-        FView Camera;
-        Camera.Zoom = 1.96f;
-        Camera.Pan = C - C * Camera.Zoom;
-        Camera.ClampPan();
-        TestEqual(TEXT("Zoom stays anchored on the pointer"), Pick(Snapshot, Camera.ToWorld(C), true), Lots + G);
-        for (int32 H = 0; H < G; ++H)
+        DreamRaid::State Snapshot{};
+        Snapshot.expansion=Extra;
+        Snapshot.phase=DreamRaid::Playing;
+        Snapshot.ready[DreamTown::Roles-1]=1;
+        const int32 Side=DreamTown::SideOf(Snapshot);
+        const FView FitGrid=FView{}.OnGrid(Snapshot);
+        for (int32 Plot=0; Plot<DreamTown::Lots(Snapshot); ++Plot)
         {
-            const V D = C - Pad(H);
-            TestTrue(TEXT("Entry hit areas never overlap"), FMath::Abs(D.X) / 29.f + FMath::Abs(D.Y) / 24.f > 2.f);
+            Snapshot.kind[Plot]=1+Plot%DreamTown::Kinds;
+            Snapshot.hp[Plot]=100;
         }
+        for (int32 Plot=0; Plot<DreamTown::Lots(Snapshot); ++Plot)
+        {
+            const V Local=Centre(Plot);
+            const V BoardPoint=Local*FitGrid.Zoom+FitGrid.Pan;
+            TestTrue(TEXT("Each lot has a stable coordinate"), DreamTown::Lot(DreamTown::Col(Plot),DreamTown::Row(Plot))==Plot);
+            TestTrue(TEXT("Each lot fits in the raid view"),
+                BoardPoint.X>=DX*FitGrid.Zoom && BoardPoint.X<=Width-DX*FitGrid.Zoom &&
+                BoardPoint.Y>=DY*FitGrid.Zoom && BoardPoint.Y<=Height-DY*FitGrid.Zoom);
+            TestEqual(TEXT("A rear plot remains selectable behind a neighbour"),
+                Pick(Snapshot,FitGrid.ToWorld(BoardPoint),true),Plot);
+        }
+        TestEqual(TEXT("Each side has one pad per lot"),DreamRaid::GateCount(Snapshot),4*Side);
+        for (int32 G=0; G<DreamRaid::GateCount(Snapshot); ++G)
+        {
+            const V C=Pad(Snapshot,G);
+            const V Screen=C*FitGrid.Zoom+FitGrid.Pan;
+            TestTrue(TEXT("Each entry fits and clears both fixed HUD strips"),
+                Screen.X>=29.f*FitGrid.Zoom && Screen.X<=Width-29.f*FitGrid.Zoom &&
+                Screen.Y>=42.f+24.f*FitGrid.Zoom && Screen.Y<=517.f-24.f*FitGrid.Zoom);
+            TestEqual(TEXT("Entry selects the correct deployment lane"),Pick(Snapshot,FitGrid.ToWorld(Screen),true),Lots+G);
+            TestTrue(TEXT("Spectators cannot deploy"),Pick(Snapshot,C,false)<Lots);
+            FView Camera;
+            Camera.Zoom=1.96f/FitGrid.Zoom;
+            Camera.Pan=Screen-Screen*Camera.Zoom;
+            Camera.ClampPan();
+            TestEqual(TEXT("Zoom stays anchored on the pointer"),Pick(Snapshot,Camera.OnGrid(Snapshot).ToWorld(Screen),true),Lots+G);
+            for (int32 H=0; H<G; ++H)
+            {
+                const V D=C-Pad(Snapshot,H);
+                TestTrue(TEXT("Entry hit areas never overlap"),FMath::Abs(D.X)/29.f+FMath::Abs(D.Y)/24.f>2.f);
+            }
+        }
+        Snapshot.ready[DreamTown::Roles-1]=0;
+        TestTrue(TEXT("No pads once the crew is deployed"),Pick(Snapshot,Pad(Snapshot,0),true)<Lots);
     }
-    Snapshot.ready[0] = 0;
-    TestTrue(TEXT("No pads once the crew is deployed"), Pick(Snapshot, Pad(0), true) < Lots);
     return true;
 }
 #endif

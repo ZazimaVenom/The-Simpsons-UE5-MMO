@@ -1,5 +1,6 @@
 #include "DreamHost.h"
 #include "DreamSettings.h"
+#include "NxtSound.h"
 #include "DreamStage.h"
 #include "DreamUI.h"
 #include "WorldMapUI.h"
@@ -30,6 +31,7 @@ FString DreamLevelName(int32 Id)
 void UDreamInstance::Init()
 {
     Super::Init();
+    bTitleMotion=GetDefault<UDreamSettings>()->bAnimateMenu;
     if (GEngine)
     {
         GEngine->OnNetworkFailure().AddUObject(this, &UDreamInstance::OnFailure);
@@ -107,6 +109,8 @@ void ADreamController::BeginPlay()
     Panel = bOnMenu ? 4 : 3;
     bConnecting = !bOnMenu;
     ConnectingSince = FPlatformTime::Seconds();
+    bSoundtrack=GI->bSoundtrack;
+    bTitleMotion=GI->bTitleMotion;
     UserName = GI->LoginName;
     Notice = GI->LastError;
     GI->LastError.Reset();
@@ -221,7 +225,7 @@ void ADreamController::TogglePanel(int32 Value)
 {
     if (bReady)
     {
-        if (bTravelPending || bConfirmLeave || bShowRaid) return;
+        if (bTravelPending || bConfirmLeave || bShowRaid || bShowMidway || bShowFamily) return;
         if (!Opponent.IsEmpty())
         { Notice=TEXT("Finish the ranked race to return to Springfield."); return; }
         // Neither closing the atlas nor closing the ladder can launch a run.
@@ -230,6 +234,7 @@ void ADreamController::TogglePanel(int32 Value)
         const int32 Previous=Panel;
         if (Previous!=Value) PlayCue(TEXT("Sfx_B00_23"));
         Panel=Value;
+        if (Panel!=5) { ShowQuestJournal(false); ShowTownShop(false); ShowCrewGuide(false); }
         bConfirmLeave=false;
         MapNotice.Reset();
         if (Previous==0)
@@ -251,19 +256,112 @@ void ADreamController::TogglePanel(int32 Value)
     bShowMouseCursor=true;
     SetInputMode(FInputModeGameAndUI().SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock).SetHideCursorDuringCapture(false));
 }
+void ADreamController::ShowCrewGuide(bool bOpen)
+{
+    if (bOpen && (!bReady || Panel!=5 || !bTownReady || bConfirmLeave || bTravelPending ||
+        bShowRaid || bShowPlanet || bShowMidway || bShowFamily || !Opponent.IsEmpty())) return;
+    bShowCrewGuide=bOpen;
+    if (!bOpen) return;
+    bShowToday=bNewsWasOpen=false;
+    ShowQuestJournal(false);
+    ShowTownShop(false);
+    CrewRequest=-1;
+    if (!DreamTown::IsRole(CrewPage)) CrewPage=3;
+    if (RivalId) VisitTown(0);
+    PlayCue(TEXT("NXT_Switch"));
+}
+void ADreamController::ShowTownShop(bool bOpen)
+{
+    if (bOpen && (!bReady || Panel!=5 || !bTownReady || bConfirmLeave || bTravelPending ||
+        bShowRaid || bShowPlanet || bShowMidway || bShowFamily || !Opponent.IsEmpty())) return;
+    if (bOpen)
+    {
+        bShowCrewGuide=false;
+        ShopSession=(ShopSession+1)%1000000;
+    }
+    bShowShop=bOpen;
+    if (bOpen)
+    {
+        ShowQuestJournal(false);
+        bShowToday=bNewsWasOpen=false;
+        TownNotice.Reset();
+        if (RivalId) VisitTown(0);
+        PlayCue(TEXT("NXT_Switch"));
+    }
+}
+void ADreamController::ShowQuestJournal(bool bOpen)
+{
+    if (bOpen && (!bReady || Panel!=5 || !bTownReady || bConfirmLeave || bTravelPending ||
+        bShowRaid || bShowPlanet || bShowMidway || bShowFamily || !Opponent.IsEmpty())) return;
+    if (bOpen) bShowCrewGuide=false;
+    bShowQuests=bOpen;
+    QuestPendingAction=-1;
+    if (bOpen)
+    {
+        ShowTownShop(false);
+        bShowToday=bNewsWasOpen=false;
+        QuestSelection=FMath::Clamp(Town.questStep,1,DreamTown::QuestCount);
+        PlayCue(TEXT("NXT_Switch"));
+    }
+}
+void ADreamController::FollowQuest(int32 Destination)
+{
+    if (!bShowQuests) return;
+    if (Destination<0) { ShowQuestJournal(false); return; }
+    if (!bReady || Panel!=5 || !bTownReady || bTravelPending || bConfirmLeave ||
+        bShowRaid || bShowPlanet || bShowMidway || bShowFamily || !Opponent.IsEmpty()) return;
+    const int32 Step=Town.questStep;
+    if (Step>DreamTown::QuestCount || QuestSelection!=FMath::Max(1,Step)) return;
+    if (!Step)
+    {
+        if (Destination!=0) return;
+        // Both requests share the same reliable controller channel.
+        if (RivalId) VisitTown(0);
+        ServerStartStory();
+        return;
+    }
+    const auto& Mission=DreamTown::QuestFor(Town);
+    if (Destination!=Mission.destination) return;
+    const int32 Focus=Mission.arg;
+    ShowQuestJournal(false);
+    switch (Destination)
+    {
+        case 4:
+            MapTab=0;
+            MapSelection=Focus>=0 && Focus<Dream::LevelCount && (Self.unlocks & (1<<Focus)) ? Focus : 0;
+            TogglePanel(1);
+            break;
+        case 5:
+            OpenMidway();
+            if (bShowMidway && DreamMidway::IsGame(Focus)) MidwaySelection=Focus;
+            break;
+        case 6:
+            OpenFamily();
+            if (bShowFamily && DreamTown::FamilyUnlocked(Town,Focus)) FamilySelection=Focus;
+            break;
+        case 9: OpenPlanet(); break;
+        case 10: bShowToday=true; break;
+        default:
+            // A selected lot or crew tab belongs to the town widget. Wait
+            // for the home snapshot before pointing at the owner's buildings.
+            QuestPendingAction=Step;
+            if (RivalId) VisitTown(0);
+            break;
+    }
+}
 void ADreamController::GoHome()
 {
     if (bReady) TogglePanel(5);
 }
 void ADreamController::ResumeAdventure()
 {
-    if (!bReady || Panel==0 || !bCanResume || bConfirmLeave || bTravelPending || !Opponent.IsEmpty()) return;
+    if (!bReady || Panel==0 || !bCanResume || bShowFamily || bShowNight || bConfirmLeave || bTravelPending || !Opponent.IsEmpty()) return;
     bTravelPending=true;
     ServerSelect(-1);
 }
 void ADreamController::SelectLevel(int32 Level)
 {
-    if (!bReady || bTravelPending || bConfirmLeave || !Opponent.IsEmpty() || Level<0 || Level>=Dream::LevelCount) return;
+    if (!bReady || bTravelPending || bConfirmLeave || bShowFamily || bShowNight || !Opponent.IsEmpty() || Level<0 || Level>=Dream::LevelCount) return;
     bTravelPending=true;
     MapNotice.Reset();
     ServerSelect(Level);
@@ -289,8 +387,14 @@ void ADreamController::ClientRoute_Implementation(const TArray<uint8>& Bytes,boo
     ResultSeconds=0.f;
     if (bPlaying)
     {
+        ShowQuestJournal(false);
+        ShowTownShop(false);
+        bShowMidway=bMidwayBusy=false; MidwayRun=0;
+        bShowNight=bNightBusy=bNightConfirm=false; NightRun=NightToken=0; NightGame={};
+        bShowFamily=false; ResetFamilyRun();
         bShowPlanet=bPlanetPending=false;
         Panel=0;
+        PlayCue(TEXT("NXT_Adventure"));
         bTownReady=false; bQueued=false;
         RivalId=0; RivalName.Reset(); SelectedPlot=-1;
         Sent=0; SinceSent=1.f;
@@ -304,7 +408,7 @@ void ADreamController::ClientRoute_Implementation(const TArray<uint8>& Bytes,boo
     if (!Message.IsEmpty()) { Notice=Message; TownNotice=Message; }
 }
 void ADreamController::RefreshLadder() { if (bReady) ServerBoard(); }
-void ADreamController::QueueBattle() { if (bReady) ServerQueue(); }
+void ADreamController::QueueBattle() { if (bReady && !bShowFamily && !bShowNight) ServerQueue(); }
 
 void ADreamController::PlayerTick(float Dt)
 {
@@ -324,6 +428,101 @@ void ADreamController::PlayerTick(float Dt)
         }
         return;
     }
+    const bool bCanWatch=Panel==5 && !bShowRaid && !bShowPlanet && !bShowMidway && !bShowFamily &&
+        !bConfirmLeave && !bTravelPending && bTownReady;
+    if (!bCanWatch)
+    {
+        bShowCrewGuide=false;
+        bShowToday=false;
+        if (bShowQuests) ShowQuestJournal(false);
+        if (bShowShop) ShowTownShop(false);
+    }
+    else if (WasInputKeyJustPressed(EKeys::C))
+    {
+        ShowCrewGuide(!bShowCrewGuide);
+        return;
+    }
+    else if (bShowCrewGuide)
+    {
+        if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::T)) ShowCrewGuide(false);
+        else if (WasInputKeyJustPressed(EKeys::B)) ShowTownShop(true);
+        else if (WasInputKeyJustPressed(EKeys::V) && bRaidDefender && RaidId)
+        { ShowCrewGuide(false); WatchRaid(); }
+        else if (WasInputKeyJustPressed(EKeys::Left)) CrewPage=(CrewPage+DreamTown::Roles-1)%DreamTown::Roles;
+        else if (WasInputKeyJustPressed(EKeys::Right)) CrewPage=(CrewPage+1)%DreamTown::Roles;
+        else if (WasInputKeyJustPressed(EKeys::Enter) && !RivalId)
+        { CrewRequest=CrewPage; ShowCrewGuide(false); }
+        Sent=0; SinceSent=1.f;
+        UpdateMusic(0);
+        return;
+    }
+    else if (WasInputKeyJustPressed(EKeys::B))
+    {
+        ShowTownShop(!bShowShop);
+        return;
+    }
+    else if (WasInputKeyJustPressed(EKeys::Q))
+    {
+        ShowQuestJournal(!bShowQuests);
+        return;
+    }
+    else if (WasInputKeyJustPressed(EKeys::N))
+    {
+        if (bShowQuests) ShowQuestJournal(false);
+        if (bShowShop) ShowTownShop(false);
+        bShowToday=!bShowToday;
+    }
+    else if (bShowShop)
+    {
+        if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::T))
+            ShowTownShop(false);
+        else if (WasInputKeyJustPressed(EKeys::V) && bRaidDefender && RaidId)
+        {
+            ShowTownShop(false);
+            WatchRaid();
+        }
+        Sent=0; SinceSent=1.f;
+        UpdateMusic(0);
+        return;
+    }
+    else if (bShowQuests)
+    {
+        // Keep the journal modal. Its arrow keys must never change the dreams
+        // tab, and Enter must never launch a second activity behind the page.
+        if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::T))
+            ShowQuestJournal(false);
+        else if (WasInputKeyJustPressed(EKeys::V) && bRaidDefender && RaidId)
+        {
+            ShowQuestJournal(false);
+            WatchRaid();
+        }
+        else if (WasInputKeyJustPressed(EKeys::Left) || WasInputKeyJustPressed(EKeys::Right))
+        {
+            const int32 Shift=WasInputKeyJustPressed(EKeys::Left) ? -1 : 1;
+            QuestSelection=1+(QuestSelection-1+Shift+DreamTown::QuestCount)%DreamTown::QuestCount;
+            QuestPendingAction=-1;
+            PlayCue(TEXT("NXT_Switch"));
+        }
+        else if (WasInputKeyJustPressed(EKeys::Enter))
+        {
+            if (Town.questStep>DreamTown::QuestCount) ShowQuestJournal(false);
+            else if (QuestSelection!=FMath::Max(1,Town.questStep)) QuestSelection=FMath::Max(1,Town.questStep);
+            else FollowQuest(Town.questStep ? DreamTown::QuestFor(Town).destination : 0);
+        }
+        Sent=0; SinceSent=1.f;
+        UpdateMusic(0);
+        return;
+    }
+    else if (bShowToday && (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::T)))
+    {
+        bShowToday=false;
+        bNewsWasOpen=false;
+        return;
+    }
+    if (bShowToday && !bNewsWasOpen) PlayCue(TEXT("NXT_News"));
+    if (bShowMidway && !bShowNight && !bParkWasOpen) PlayCue(TEXT("NXT_Park"));
+    bNewsWasOpen=bShowToday;
+    bParkWasOpen=bShowMidway;
     if (bShowRaid)
     {
         if (WasInputKeyJustPressed(EKeys::Escape))
@@ -336,11 +535,36 @@ void ADreamController::PlayerTick(float Dt)
             if (WasInputKeyJustPressed(EKeys::One)) RaidRole=0;
             else if (WasInputKeyJustPressed(EKeys::Two)) RaidRole=1;
             else if (WasInputKeyJustPressed(EKeys::Three)) RaidRole=2;
+            else if (WasInputKeyJustPressed(EKeys::Four)) RaidRole=3;
+            else if (WasInputKeyJustPressed(EKeys::Five)) RaidRole=4;
+            else if (WasInputKeyJustPressed(EKeys::Six)) RaidRole=5;
+            else if (WasInputKeyJustPressed(EKeys::Seven)) RaidRole=6;
+            else if (WasInputKeyJustPressed(EKeys::Eight)) RaidRole=7;
+            else if (WasInputKeyJustPressed(EKeys::Nine)) RaidRole=8;
+            else if (WasInputKeyJustPressed(EKeys::Zero)) RaidRole=9;
         }
         Sent=0; SinceSent=1.f;
         UpdateMusic(0);
         return;
     }
+    if (bShowFamily)
+    {
+        TickFamilyInput(Dt);
+        Sent=0; SinceSent=1.f;
+        UpdateMusic(FamilyRun ? 1+FamilySelection%8 : 0);
+        return;
+    }
+    if (WasInputKeyJustPressed(EKeys::F) && Panel==5 && !bShowPlanet && !bShowMidway)
+    { OpenFamily(); if (bShowFamily) return; }
+    if (bShowMidway)
+    {
+        TickMidwayInput();
+        Sent=0; SinceSent=1.f;
+        UpdateMusic(MidwayRun ? 7 : 0);
+        return;
+    }
+    if (WasInputKeyJustPressed(EKeys::Y) && Panel==5 && !bShowPlanet) { OpenNight(); if (bShowNight) return; }
+    if (WasInputKeyJustPressed(EKeys::K) && Panel==5 && !bShowPlanet) { OpenMidway(); if (bShowMidway) return; }
     if (WasInputKeyJustPressed(EKeys::V) && bRaidDefender && RaidId)
     {
         WatchRaid();
@@ -364,6 +588,7 @@ void ADreamController::PlayerTick(float Dt)
     else if (WasInputKeyJustPressed(EKeys::Tab)) TogglePanel(2);
     else if (WasInputKeyJustPressed(EKeys::Escape)) GoHome();
     if (Panel==1 && !bTravelPending) HandleWorldMapInput(this);
+    else bReelGallery=false;
     if (Panel!=0)
     {
         Sent=0;
@@ -413,6 +638,11 @@ void ADreamController::ClientMatch_Implementation(const FString& Rival,bool bWai
     if (!Rival.IsEmpty())
     {
         // The player may be reading a previous defence report while queued.
+        ShowQuestJournal(false);
+        ShowTownShop(false);
+        bShowMidway=bMidwayBusy=false; MidwayRun=0;
+        bShowNight=bNightBusy=bNightConfirm=false; NightRun=NightToken=0; NightGame={};
+        bShowFamily=false; ResetFamilyRun();
         bShowRaid=false; bConfirmRetreat=false; bShowPlanet=false; bPlanetPending=false;
         // A pending launch and a match can cross on the way to the host.
         Panel=0; bTravelPending=false; bConfirmLeave=false; bTownReady=false;
@@ -431,8 +661,11 @@ void ADreamController::ClientSignedIn_Implementation(const FString& Name)
     bReady=true; bConnecting=false; UserName=Name;
     // The host opens this seat in Springfield and delivers route + town in order.
     Panel=5; bTownReady=false; bTravelPending=true; bCanResume=false;
-    bConfirmLeave=false; bQueued=false; MapTab=0; MapSelection=0;
-    Notice=TEXT("Welcome to Springfield! Press L to explore the world map.");
+    bConfirmLeave=false; bQueued=false; bReelGallery=false; MapTab=0; MapSelection=0;
+    ShowQuestJournal(false);
+    ShowTownShop(false);
+    Notice=TEXT("Press Q for Springfield Stories or N for Channel 6.");
+    PlayCue(TEXT("NXT_Welcome"));
 }
 void ADreamController::ClientChallenge_Implementation(const FString& Name,const FString& Salt,const FString& Nonce,bool bCreate)
 {
@@ -454,16 +687,58 @@ USoundBase* ADreamController::LoadCue(const FString& Cue)
     Sounds.Add(Cue,Sound);
     return Sound;
 }
+void ADreamController::MenuSound(bool bConfirm)
+{
+    PlayCue(bConfirm ? TEXT("NXT_Confirm") : TEXT("NXT_Switch"));
+}
+void ADreamController::TogglePresentation(bool bMusic)
+{
+    if(!bOnMenu || bConnecting) return;
+    if(bMusic)
+    {
+        bSoundtrack=!bSoundtrack;
+        if(IsValid(Music)) Music->Stop();
+        Music=nullptr;
+        MusicLevel=-100;
+        if(bSoundtrack) UpdateMusic(-1);
+    }
+    else bTitleMotion=!bTitleMotion;
+    if(auto* GI=Cast<UDreamInstance>(GetGameInstance()))
+    {
+        GI->bSoundtrack=bSoundtrack;
+        GI->bTitleMotion=bTitleMotion;
+    }
+    MenuSound(false);
+}
 void ADreamController::PlayCue(const FString& Cue)
 {
-    if (USoundBase* Sound=LoadCue(Cue))
-        UGameplayStatics::PlaySound2D(this,Sound,GetDefault<UDreamSettings>()->EffectsVolume);
+    const auto* Settings=GetDefault<UDreamSettings>();
+    const auto* Entry=NxtSound::Resolve(TCHAR_TO_UTF8(*Cue));
+    USoundBase* Sound=nullptr;
+    float Gain=Settings->EffectsVolume;
+    if (Entry && Settings->bUseBroadcastAudio)
+    {
+        Sound=LoadCue(UTF8_TO_TCHAR(Entry->recording));
+        if (Sound && Entry->speech) Gain=Settings->VoiceVolume;
+    }
+    if (!Sound)
+    {
+        if (Entry && !Entry->fallback[0]) return;
+        Sound=Entry ? LoadCue(UTF8_TO_TCHAR(Entry->fallback)) : LoadCue(Cue);
+    }
+    if (Sound && Gain>0) UGameplayStatics::PlaySound2D(this,Sound,FMath::Clamp(Gain,0.f,1.f));
 }
 void ADreamController::UpdateMusic(int32 Level)
 {
-    if (Level>8 || Level < -1) return;
+    if (!bSoundtrack || Level>8 || Level < -1) return;
+    const auto* Settings=GetDefault<UDreamSettings>();
+    const int32 Theme=Settings->bUseBroadcastAudio && !(Level==-1 && Settings->bClassicMenuMusic) ?
+        NxtSound::Theme(Level,Panel!=0 && !FamilyRun,bShowMidway) : -1;
     const int32 Variation=(Level==4 ? FMath::Clamp(Self.aux,0,5) : Level==0 && Panel==0 && Self.hp<=2 ? 1 : 0);
-    const int32 Key=Level+10*Variation;
+    // Keep the lobby loop distinct from the performance track. A new
+    // round restarts its downbeat once, including retries without a tick.
+    const bool bPerforming=bShowNight && AfterDark::Active(NightGame);
+    const int32 Key=bShowNight ? (bPerforming ? -12 : -11) : Level+10*Variation+100*(Theme+1);
     if (MusicLevel==Key) return;
     MusicLevel=Key;
     if (IsValid(Music)) Music->FadeOut(.18f,0);
@@ -472,6 +747,10 @@ void ADreamController::UpdateMusic(int32 Level)
         TEXT("Music_B01_08"),TEXT("Music_B00_00"),TEXT("Music_B00_00")};
     const FString Cue=Variation ? FString::Printf(TEXT("Music_B%02d_%02d"),Level==4?1:3,Variation)
                                 : FString(Tracks[Level+1]);
-    if (USoundBase* Track=LoadCue(Cue))
-        Music=UGameplayStatics::SpawnSound2D(this,Track,GetDefault<UDreamSettings>()->MusicVolume);
+    USoundBase* Track=bShowNight ? LoadCue(bPerforming ? TEXT("Night_Jazz") : TEXT("Night_Theme")) : nullptr;
+    if (!Track && Theme>=0) Track=LoadCue(UTF8_TO_TCHAR(NxtSound::Themes[Theme]));
+    if (!Track && Level==-1 && !Settings->bClassicMenuMusic) Track=LoadCue(TEXT("NXT_Menu"));
+    if (!Track) Track=LoadCue(Cue);
+    Music=nullptr;
+    if (Track) Music=UGameplayStatics::SpawnSound2D(this,Track,FMath::Clamp(Settings->MusicVolume,0.f,1.f));
 }

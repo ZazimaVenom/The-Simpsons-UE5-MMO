@@ -54,6 +54,7 @@ struct Host:ADreamWorldMode {
             FPlatformTime::now+=.1;
             if(economy)TickTowns(FPlatformTime::now);
             TickRaids(.1f);
+            TickMidway(.1f);
         }
     }
     void Finish(int id){
@@ -214,11 +215,18 @@ void TownCompetition(){
     Tap(a,EKeys::P);
     assert(a.FindNode(slot)->bOnline && !a.FindNode(slot)->bBot);
     const int old=b.SeatId;
+    const int prize=DreamTown::MidwayFinish(h.Seat(&b)->Town,0,4500,3,17);
+    assert(prize>0);
+    h.PushTown(*h.Seat(&b));
+    assert(b.Town.tickets==prize && b.Town.midCombo==17);
     Action(a,1,slot);
     assert(!a.bShowPlanet && !h.Seat(&a)->bPlanetOpen && a.RivalId==b.SeatId);
     assert(a.RivalName==b.UserName && a.RivalTown.cash==0 && a.RivalTown.bank==0);
+    assert(!DreamTown::HasMidway(a.RivalTown) && !a.RivalTown.todayDay);
+    assert(!a.RivalTown.todayPending && !a.RivalTown.todayProgress[2]);
     h.Logout(&b);
     auto& joined=h.Join(2,"milhouse");
+    assert(joined.Town.tickets==prize && joined.Town.midCombo==17);
     assert(joined.SeatId!=old && h.Seat(&joined)->PlanetSlot==slot);
     Tap(a,EKeys::P);
     assert(a.FindNode(slot)->Version==joined.SeatId && a.bShowPlanet);
@@ -289,12 +297,14 @@ void Captures(){
     assert(post.Battle==id && !b.RaidId && h.Battles.Num()==1);
     h.SendCrew(a,2);
     assert(a.bRaidWon && a.RaidLoot>0 && a.Self.rp==rpa);
+    assert(a.Town.todayProgress[2]==DreamTown::TodayGoal(a.Town,2) && a.Town.tickets==16);
     assert(!post.Battle && post.Owner==1 && post.Version==oldVersion+1 && post.Protection==180);
     assert(post.Owned.Num()==1 && post.Owned.Contains(1) && a.PlanetOwned.Contains(1));
     assert(a.PlanetIncome==DreamPlanet::Cash(1) && a.PlanetDonuts==DreamPlanet::Donuts(1));
     int cash=h.Seat(&a)->Town.cash;
     h.FinishCapture(id);
     assert(post.Owned.Num()==1 && h.Seat(&a)->Town.cash==cash);
+    assert(h.Seat(&a)->Town.tickets==16 && h.db.towns.at(a.UserName).tickets==16);
     a.CloseRaid();
     assert(a.bShowPlanet && !a.PlanetScoutKey);
     Action(a,3);
@@ -389,11 +399,47 @@ void RetakeHumanPost(){
     const int cash=h.Seat(&a)->Town.cash, prevRP=a.Self.rp, botRP=bot.Run.rp;
     h.Finish(bot.RaidId);
     assert(!post.Battle && post.Owner==bot.PlanetSlot && h.Lot(bot.PlanetSlot).Owned.Contains(1));
+    assert(bot.Town.todayProgress[2]==DreamTown::TodayGoal(bot.Town,2) && bot.Town.tickets==16);
     assert(post.Owned.IsEmpty() && post.Protection==cfg->PlanetProtectionSeconds);
     h.TickPlanet(1);
     assert(!a.PlanetIncome && a.PlanetOwned.IsEmpty() && a.FindNode(-1)->bBot);
     assert(h.Seat(&a)->Town.cash==cash && a.Self.rp==prevRP && bot.Run.rp==botRP);
     std::puts("PASS bots respect human grace and host settings, then win a live garrison battle without locking the owner's town.");
+}
+void NewCrewCapture(){
+    Host h;
+    auto& pc=h.Join(0,"sparky");
+    auto& seat=*h.Seat(&pc);
+    auto& town=seat.Town;
+    // All seven new specialists on one outing, each with exactly one
+    // trained resident. Finish through real deployment and host settlement.
+    town.cash=5000;town.donuts=80;
+    int plot=0;
+    for(int kind:{4,6,7,8,5}) assert(DreamTown::Act(town,1,plot++,kind)==0);
+    for(int r=DreamTown::LegacyRoles;r<DreamTown::Roles;++r)
+        assert(DreamTown::Act(town,5,0,r)==0);
+    DreamTown::Tick(town,25);
+    h.PushTown(seat);
+    assert(DreamTown::CrewDiversity(pc.Town)==10);
+    const int prior=pc.Self.rp;
+    Tap(pc,EKeys::P);Action(pc,1,-1);Action(pc,2,-1);
+    assert(pc.bShowRaid && pc.Raid.capture && pc.RaidId);
+    int id=pc.RaidId;
+    for(int r:{5,8,3,4,6,7,9}){
+        pc.RaidRole=r;pc.RaidAmount=3;pc.DeployRaid(2);
+        h.Advance(2);
+        assert(pc.Raid.deployed[r]==1 && pc.Raid.ready[r]==0);
+    }
+    assert(pc.Raid.sent==7);
+    h.Finish(id);
+    assert(pc.Raid.capture && DreamRaid::Ended(pc.Raid) && pc.bRaidWon);
+    assert(DreamRaid::Percent(pc.Raid)>=90 && h.Lot(1).Owner==seat.PlanetSlot);
+    assert(seat.Run.rp==prior && pc.Self.rp==prior && pc.RaidRP==0);
+    for(int i=0;i<pc.Raid.sent;++i){
+        const auto& resident=pc.Raid.units[i];
+        assert(town.crew[resident.role]==(resident.hp>0 ? 1 : 0));
+    }
+    std::puts("PASS all seven new specialists deploy together, claim a planet outpost and return survivors without changing RP.");
 }
 void BotTerritories(){
     Host h;JoinBots(h,1000);
@@ -407,6 +453,7 @@ void BotTerritories(){
         for(const auto& pair:h.Battles){
             const auto& m=pair.Value;
             const auto& bot=h.Seats.FindChecked(m.Attacker);
+            assert(!bot.MidwayId);
             assert(bot.bBot && bot.RaidId==m.Id && m.Site>0 && m.State.capture && bot.bAttacking);
             assert(locks.insert(m.Site).second && busy.insert(m.Attacker).second);
             assert(h.Lot(m.Site).Battle==m.Id && m.PreviousOwner==h.Lot(m.Site).Owner);
@@ -420,10 +467,11 @@ void BotTerritories(){
     h.NextPlanetBot=FPlatformTime::now+500;
     h.Advance(1250,true);
     assert(peak>1 && waves>0 && !h.Battles.Num() && h.Seats.Num()==1000 && sites.size()>20);
-    int owners=0,claims=0,owned=0;
+    int owners=0,claims=0,owned=0,rounds=0;
     for(int i=1;i<=1000;++i){
         auto& bot=h.Seats.FindChecked(i);
         assert(!bot.RaidId && bot.Run.rp==1000);
+        for(int plays:bot.Town.midPlays)rounds+=plays;
         const auto& lot=h.Lot(i);
         assert(!lot.Battle && lot.Owned.Num()<=GetDefault<UDreamSettings>()->PlanetClaimLimit);
         if(lot.Owner){
@@ -433,14 +481,15 @@ void BotTerritories(){
         if(lot.Owned.Num())++owners;
         for(int site:lot.Owned){ ++owned; assert(h.Lot(site).Owner==i); }
     }
-    assert(owned==claims && owners>1);
+    assert(owned==claims && owners>1 && rounds>0);
+    std::printf("PASS %d full midway games while planet captures were running.\n",rounds);
     std::printf("PASS 1,000 bots, %d real capture attempts, %d simultaneous, %d owned sites held by %d bots. No RP from outposts.\n",
         int(starts.size()),peak,claims,owners);
 }
 }
 int main(){
     using namespace PlanetTest;
-    Coordinates();Expansion();TownCompetition();Captures();TerritoryBounds();RetakeHumanPost();BotTerritories();
+    Coordinates();Expansion();TownCompetition();Captures();TerritoryBounds();RetakeHumanPost();BotTerritories();NewCrewCapture();
 }
 """
 compile_and_run('planet_host',src)

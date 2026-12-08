@@ -1,9 +1,16 @@
-Verified 16 music cues, 230 sound effects, 1379.10 seconds of stereo PCM.
-Verified 106 PNGs (95 distinct pixel hashes), 29 RPC pairs, module layout, startup defaults and cook directory.
+Verified 19 music cues, 239 sound effects, 1464.56 seconds of stereo PCM.
+0 of 12 optional recordings present. Missing slots use the built-in mix.
+Verified 173 PNGs (172 distinct pixel hashes), 40 RPC pairs, module layout, startup defaults and cook directory.
 This offline check does not compile or launch Unreal Engine.
+PASS NXT editor menu test with global Slate Rect forward declaration, 35 assertions.
+PASS native NXT action method through Connect, both modes and destinations, tab changes, field clear, presentation switches and busy guard.
 PASS menu Connect without loose map files: host, join, new and existing accounts, configured endpoint, validation and duplicate-click guards.
+PASS legacy slot migration dispatch, alternate checkpoint, damaged fallback and newer-format refusal
+PASS packaging guard detects either missing Block Party texture under simulated object loading.
 PASS original slots, GUID group, collision refusal, check flow, reload, rotation, cleanup, forced save failure, client denial
-1000 runners, 7200000 updates at simulated 20 Hz, 0.434 s CPU-test wall time.
+PASS crew, training, 64 lots, After Dark, Dream Reels, quest and shop records, partial progress and deferred balances in account and bot data.
+PASS real account and bot field readers/writers, migrations 1-8, retained rewards and invalid JSON entries.
+1000 runners, 7200000 updates at simulated 20 Hz, 0.423 s CPU-test wall time.
              Windy World   112 starts   2558 completions
                  Bartman   111 starts   2521 completions
         Bartzilla - City   111 starts   2455 completions
@@ -25,35 +32,93 @@ Zone scheduling over 600 seconds at 30 Hz. 1000 / 1000 finished every level, 24.
      Itchy & Scratchy II   111..113 bots
 PASS - standalone gameplay model. The scheduler is mirrored. UE, rendering, transport and disk I/O were not run.
 PASS 5000 snapshots, truncation, corruption safety, signed integer boundaries; max observed 471 bytes.
-PASS 1,000 towns over 1,800 simulated seconds. 10034 raids, 7446 attacker wins, 2588 defensive holds. 995 reached house level 3, all 1,000 after recovery. All invaded. RP balanced.
+PASS 1,000 towns over 1,800 simulated seconds. 9687 raids, 5628 attacker wins, 4059 defensive holds. 978 reached house level 3, all 1,000 after recovery. All ten roles deployed. All towns invaded. RP balanced.
 PASS building, adjacency, training, timed production, save schema, 50,000 adversarial requests and shield checks.
-PASS 12000 town snapshot round trips, 69.8 bytes mean, 69..71 bytes observed. Malformed inputs, truncation, field limits and mutation checks passed.
-1,000 live invasions passed (523 wins, 477 holds, 326 house, 197 half, 7.5-49.6s).
-PASS 89.96% and 90% capture boundary, destroyed headquarters and cross-mode rejection.
-PASS 19892 raid snapshots, 80.1 bytes mean, 44..187 bytes observed, 257 worst case. Victory 69, defeat 43, timeout 16, retreat 32. Malformed and truncated frames rejected.
+PASS 12000 town snapshot round trips, 101.6 bytes mean, 70..144 bytes observed. Malformed inputs, truncation, field limits and mutation checks passed.
+1,000 live invasions passed (283 wins, 717 holds, 102 house, 181 half, 6.9-56.8s).
+PASS one point below 90% and exact 90% capture boundary, destroyed headquarters and cross-mode rejection.
+PASS 20489 raid snapshots, 75.3 bytes mean, 44..173 bytes observed, 518 worst case. Victory 69, defeat 43, timeout 16, retreat 32. Malformed and truncated frames rejected.
 PASS 1000000 stable town and post pairs, two-way reach for every map prefix, 4285049 open hexes.
 PASS 10,512 active slots, six landmark themes, all three tiers, yields, storage and deterministic garrisons.
 PASS 90% captures in 512 six-recruit starter and 512 veteran battles, longest 38.4 seconds.
+PASS Sideshow Balloons: 1,000 mixed-skill rounds, 995 scored stars, mean 3912. Perfect range 5550..5800, max 2 objects.
+PASS Donut Drop: 1,000 mixed-skill rounds, 920 scored stars, mean 2638. Perfect range 4350..4350, max 9 objects.
+PASS Itchy & Scratchy: 1,000 mixed-skill rounds, 941 scored stars, mean 1926. Perfect range 3000..3150, max 3 objects.
+PASS Midway timing, deterministic replay, skill bots, gold targets, cart hazards, reaction windows and invalid actions.
+PASS 108360 Midway frames sampled at 10 Hz across 360 rounds. 16.70 bytes mean, 30 peak, 36 capacity, excluding RPC overhead. CRC, field, length and stale-output checks passed.
+PASS format 2 -> 3 migration, strict restore, payouts, upgrades, prizes and 80,000 bot shopping turns.
+Adventure art passed: 9 levels, 9 atlas regions, 3863 frames, peak 62 prop draws.
+PASS five Bartman encounters and Homer Kong, nine animated dreams, 11589 render samples, 62 peak quads and unchanged host packets.
+PASS 1338 digital clears in 1,350 trials, all nine three-star targets reachable, frozen door bonuses.
+PASS all 27 Dream Reels targets, 135 tickets, record improvements and full-wallet shop purchases.
+PASS 61455 camera samples on 15 paintings, room edges and reward, 5/12/30 Hz snapshots at 30/60/120/144 fps.
+PASS 27 daily editions, 162 completion orders, one sweep bonus, UTC rollover, replay and clock rollback.
+PASS formats 3/4 to 9 migration, strict 243-field restore, canonical private snapshots and legacy redaction.
+PASS successful actions only, training and production alternatives, disabled midway, conquest and held tickets.
+PASS 10,080 menu paints, 6 button targets and 2 field regions, no target overlaps, clipping or text intersections with editable regions. Offline geometry only.
+PASS ten family routes, independent records, star payouts, held tickets, format 4 migration and private compact snapshots.
+Family Road Trip: 400 clears across 10 courses, 5 heroes and 8 timing offsets.
+PASS 37709 family frames over 50 runs, 26 to 65 bytes, private state excluded, corruption and bounds rejected.
+Family Road Trip board: 944 scaled hit checks passed.
+Road Trip: 6 permits, encore profits, owner saves, scouts, commerce, invasion frames and 100 full bot towns passed.
+PASS all 64 pre-event town packet flag sets, 512 Dream Reels masks, 4096 shop displays, quest steps 1 through 26, old snapshot prefixes, held rewards, malformed data and migrations from 119 and 125 to 243 fields.
+PASS Springfield Stories journal, 648 scaled targets, 675 mission states, chapter routing and stale clicks.
+PASS 25 missions, $3030 and 235 tickets, capped wallets, previous wins, full lots, all 12 shop items, 50000 layout commands and bot purchases.
+PASS 3360 complete After Dark runs, 6 timed acts, 7 three-star routes, idle and input-flood checks.
+PASS 7207 standalone After Dark frames, 21.5 B mean, 27 B peak, hidden state and corruptions.
+PASS After Dark 21 stars, 243 tickets, permanent perks, scout privacy, 128 packet flag sets, 128 play masks and v7 migration.
+PASS After Dark board, 7505 frames, 354008 hit probes, 194 peak primitives, valid atlas UVs and balanced clips.
+PASS ten queues, training venues, retirement guards, 1710 payout comparisons, 243-field saves, all 64 lots and 100 full bot towns.
+PASS 1188000 street samples, 10 roles, arrivals, retirement, scout visits, all roads on four grid sizes.
+PASS 65536 owner snapshots, 256 header values, all 128 extra crew masks, four town sizes, v8 prefix, 142 bytes peak in sample.
+PASS 64 occupied lots, outer headquarters, ten parallel timers, scout privacy, malformed saves and failed downgrades.
+PASS extended town packet bounds, empty masks, unpurchased lots, invalid crew and noncanonical suffixes.
+PASS 57408 street paths over 5x5 to 8x8 boards, stable edge lots, all gates, lost survey guards.
+PASS ten attacking and defending roles, seven special effects, 245 wins, 59 captures, 56 holds (0 timed out).
+PASS 30876 live crew frames, 136.1 bytes mean, 218 peak, hidden cooldowns omitted.
 PASS: password vector, login, rejection, 32 proof mutations, replay, registration envelope and wipe.
-Town footprints passed: 9 atlas crops, 243 neighbour pairs, all zoom steps and 2,304 hit cells.
-PASS all 25 plot centres and offsets on empty and occupied maps at three zoom levels.
-PASS 20 distinct deployment pads, spectator restrictions, zoom anchoring and 25 raid plot centres.
+PASS crew cast, 56 unique poses, 11px minimum gutter and 7 grounded walk cycles.
+40 unique sprites, 7px minimum gutter, all six doughnut pivots clear.
+Theme  16.00s  peak -4.46 dBFS  L/R +0.37 dB
+Jazz   16.00s  peak -5.27 dBFS  L/R +0.22 dB
+Win     1.50s  peak -6.06 dBFS  L/R +0.57 dB
+Miss    0.24s  peak -9.72 dBFS  L/R -0.06 dB
+Note0   0.34s  peak -9.24 dBFS  L/R +1.00 dB
+Note1   0.34s  peak -9.52 dBFS  L/R -0.90 dB
+Note2   0.34s  peak -9.43 dBFS  L/R -0.69 dB
+Note3   0.34s  peak -8.49 dBFS  L/R -2.85 dB
+Passed all eight cues, 64 beats, four pitches and 4,493,152 bytes.
+Bart    12 unique poses, clear border >= 20 px
+Homer   12 unique poses, clear border >= 12 px
+Marge   12 unique poses, clear border >= 17 px
+Lisa    12 unique poses, clear border >= 16 px
+Maggie  12 unique poses, clear border >= 11 px
+PASS 14 atlas crops, 3,240 chapter prize frames, 54 shop placements, empty lawns, visitor badges and road clearance.
+PASS 101 legacy keys replaced, 39 pose and 8 page frames, 5 flight encounters, 9 posters, alpha edges, editor dimensions and cook coverage.
+Town footprints passed: 15 atlas crops, 675 neighbour pairs, all zoom steps and 3,840 hit cells.
+PASS 6960 empty and occupied town clicks over 25, 36, 49 and 64 plots at four zoom levels.
+PASS 104 raid deployment pads, spectator restrictions, zoom anchoring, HUD clearance and 174 lot centres over four town sizes.
 PASS 1099 unique directory targets, paged browsing, truce, private scout fields and vanished target.
 PASS opening and closing a town pauses only its owner's adventure.
 PASS hub matchmaking, race visibility and restoration of paused and unstarted adventures.
 PASS server logic with in-memory adapters. 100 scripted seats, 1000 bots, 120 s simulated.
 All three matchup types exercised, 53 decisive matches, RP balanced.
-144000 player snapshots decoded, mean 181.0 bytes, peak 206 bytes excluding all UE and network overhead.
+144000 player snapshots decoded, mean 181.1 bytes, peak 206 bytes excluding all UE and network overhead.
+PASS ten role owner/scout snapshots, purchases through 8x8, stale retirement, last gate and rally on lot 64.
 PASS invalid commands, self-raid, disabled raids, stale layout and wrong target.
 PASS live player and bot defences, real crew victories and defeats, +/-17 RP, repeated commands and pair limits.
 PASS protection at 74/75, 149/150 and 299/300 seconds, rematch and stale battle ID.
 PASS racing seats and invading seats protected from competing activities. Raid RP survives race restoration.
-PASS 8 live bot attacks on humans and 145 on bots, peak 12 simultaneous battles. Grace and disabled settings respected.
+PASS 8 live bot attacks on humans and 128 on bots, peak 11 simultaneous battles. Grace and disabled settings respected.
 PASS directory RPCs for 1,099 unique rivals on 184 pages, throttling, page bounds and a shrinking roster.
 PASS attacker, defender and double disconnects, held seat, single settlement, saved ratings and clean rejoin.
 PASS defender watch and resume, order validation, gated waves, rally, late snapshots and retreat.
 PASS 30 Hz world clock, host duration setting, crew hotkeys, modal input and no-deployment deadline.
 PASS town authority methods in memory. UE replication, sockets and disk I/O were not run.
+PASS Shop B, Escape, T, Channel 6 and journal switching, modal input and sign-out guards.
+PASS Springfield Stories keyboard and modal focus, Channel 6 switching, guidance, reward feedback and private rejoin.
+PASS 100 guided links across 25 missions including disabled venues, full towns, full wallets and no automatic spending.
+PASS both edges of both cartoon rooms receive visible peers with HD and classic host settings.
 PASS town-first sign-in, existing progress, map key, ladder and denied travel without runner drift.
 PASS five filters, all destinations, disabled launches, sign-out modal and ten-second return to town.
 PASS Q/E tab wrap, left/right pin wrap, Enter launches and locked/replay-disabled selections.
@@ -69,4 +134,46 @@ PASS human and bot scouting, stale seat rejection, live town invasion, defence, 
 PASS starter captures, contested lock, shield, income, offline pause, reconnection, ownership transfer, claim cap and release.
 PASS distant scouting, range enforcement, abandoned capture settlement and reconnect.
 PASS bots respect human grace and host settings, then win a live garrison battle without locking the owner's town.
-PASS 1,000 bots, 240 real capture attempts, 51 simultaneous, 225 owned sites held by 225 bots. No RP from outposts.
+PASS 276 full midway games while planet captures were running.
+PASS 1,000 bots, 240 real capture attempts, 54 simultaneous, 238 owned sites held by 238 bots. No RP from outposts.
+PASS all seven new specialists deploy together, claim a planet outpost and return survivors without changing RP.
+PASS three full keyboard games, idle/replay, single settlement, upgrade, trades, champions and rejoin.
+PASS disabled park, wrong owner, spoofed actions, exclusivity, burst input, forfeit and disconnect.
+PASS round during an incoming raid, simultaneous settlement and held-defender logout without payout.
+PASS maximum booth level, duplicate purchase rejection, stale balances and run-time store lock.
+PASS simultaneous runs, per-owner payouts, post-finish commands and shared high scores.
+PASS 40 visible frames in four seconds, stale/corrupt drops and terminal report ordering.
+PASS 30, 60 and 120 Hz hosts, exact 30-second rounds and configurable 5–20 Hz snapshots.
+PASS active arcade bots leave and rejoin the adventure census and nearby sprites.
+PASS 60 live bot rounds, all three booths, paused adventures, 26 upgrades.
+PASS ranked race points credit each seat, survive runner restoration and update both private records.
+PASS Channel 6 opens with N, closes with N/T/Escape, hands off to K/P/L and respects leave confirmation.
+PASS first-day card through host RPCs, replay, reopening, private scouts, midnight, backward clock and local edits.
+PASS bot Channel 6, Springfield Stories and Dream Reels awards, shop spending, park payout and exact booth upgrade expense.
+PASS held-ticket refill and rejection of a duplicate shop request at a full ticket balance.
+PASS NXT music and motion toggles, 12 optional broadcast cues, After Dark loops, seven games, six one-shots, fallback and mutes.
+PASS forged client stars rejected, new library and Channel 6 purchases, duplicate prevention, scouts and rejoin.
+PASS all ten stops, Advance, Retry, 30 stars, no duplicate rewards, daily progress, scout privacy and rejoin.
+PASS menu locks, forged IDs, replayed/split input, quick double jump, live swaps, ability, idle timeout and disconnect.
+PASS independent same-course ghosts, cap, snapshot rate, corrupt/old frames, incoming defence and held-seat logout.
+PASS rotating real bot runs, route progression, paused dreams, active cap, zero override and server-star payouts.
+PASS story opt-in, forged progress and rewards rejected, duplicate protection, first chapter, private scouts and rejoin.
+PASS 25 guided story missions from a fresh town with real gameplay, five family courses, two dreams, all booths and an upgrade.
+PASS Q journal routing to family, dreams and park, stale run inputs, completed archive, once-only rewards and second rejoin.
+PASS full alternate career with Krustyland, Family Road Trip and level replays disabled.
+PASS all 12 shop purchases, actual training and payout effects, three lawn spots, swaps, storage, scouting and relog.
+PASS spoofed controller and balances, invalid items and spots, duplicate orders, stale display and rapid double-click rejection.
+PASS shop blocked while visiting, on a trip, at the park, on the planet, in a dream and on both sides of a live raid.
+PASS host-only Dream Reels on all nine stages, pause at doors, duplicate retry, map, scout privacy, replay lock and rejoin.
+PASS incomplete adventures and ranked races leave personal reels untouched.
+PASS bots earn the same nine private reel records and single-payment star rewards across repeated runs.
+PASS seven keyboard events, marathon, replay, records, persisted awards (243 tickets), with Midway disabled.
+PASS modal guards, wrong owner, invalid commands, replayed keys, stale tokens, cross-act input, quit and logout.
+PASS two concurrent owners, 5/12/20 Hz snapshots, bounded hitches, reordered, damaged and dropped frames.
+PASS 21 real bot rounds across all events, shared cap, rotation, zero batch and bot record board.
+Mixed host, 1000 bots over 180 seconds. Night 52 (peak 21), Midway 200, family 94, dreams 1000, today 1000, stories 1000, shop 1000, ratings 64, raids 297, sites 279.
+PASS all schedulers progress while After Dark is active.
+Mixed host, 5 bots over 480 seconds. Night 5 (peak 1), Midway 6, family 5, dreams 5, today 5, stories 5, shop 5, ratings 24, raids 18, sites 4.
+PASS all schedulers progress while After Dark is active.
+PASS 1,500 guide frames, 10 training handoffs, 4 Exchange aspect ratios, 3 purchases, cap, replay and exact balance.
+PASS After Dark automation body under portable geometry adapter, 188 assertions.

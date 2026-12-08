@@ -1,5 +1,6 @@
 #include "RaidUI.h"
 #include "RaidBoard.h"
+#include "CrewArt.h"
 #include "PlanetBoard.h"
 #include "DreamPlanet.h"
 #include "DreamRaid.h"
@@ -124,7 +125,7 @@ static int32 SecondsLeft(int32 Ticks)
 }
 static int32 HouseHealth(const FState& S)
 {
-    if (!DreamTown::IsPlot(S.hq) || S.maxHp[S.hq]<=0) return 0;
+    if (!DreamTown::OpenLot(S,S.hq) || S.maxHp[S.hq]<=0) return 0;
     return (S.hp[S.hq]*100+S.maxHp[S.hq]-1)/S.maxHp[S.hq];
 }
 static int32 GuardsLeft(const FState& S)
@@ -155,6 +156,7 @@ public:
         Faces[Green]=Face(Mint,C(0xB8FFF3));
         Faces[Blue]=Face(Denim,C(0x465B98));
         Faces[Dark]=Face(Navy,C(0x364478));
+        CrewArt.Load();
         Portraits[0].Load(TEXT("Bart"));
         Portraits[1].Load(TEXT("FairyLisa"));
         Portraits[2].Load(TEXT("Germ"));
@@ -197,6 +199,7 @@ public:
 private:
     TWeakObjectPtr<ADreamController> Owner;
     FIcon Portraits[3];
+    FSpringfieldCrewArt CrewArt;
     FButtonStyle Faces[FaceCount];
 
     static bool Attacking(const ADreamController& PC)
@@ -354,40 +357,66 @@ private:
             +SVerticalBox::Slot().FillHeight(1).Padding(0,3,0,0)
             [Fit(Live([](const auto&,const auto& S){return Objective(S);},14,Paper,349))]);
     }
-    FWidget RoleRow(int32 Id) const
+    FWidget Portrait(int32 Id,float Side) const
     {
-        const TCHAR* Hint=Id==0 ? TEXT("Fast   /   Shops and bowling alley") :
-            Id==1 ? TEXT("Long reach   /   Civic buildings") : TEXT("Tough   /   House and treehouse");
+        if (!DreamTown::IsRole(Id)) return SNullWidget::NullWidget;
+        if (Id<3) return Portraits[Id].Show(Side,Side);
+        return SNew(SBox).WidthOverride(Side).HeightOverride(Side)
+            [SNew(SImage).Image(CrewArt.Get(Id))];
+    }
+    FWidget RoleButton(int32 Id) const
+    {
+        const auto Ready=[Id](const auto& PC){return Attacking(PC) && DreamRaid::Available(PC.Raid,Id)>0;};
         return Highlight([Id](const auto& PC){
                 return PC.RaidRole==Id && DreamRaid::Available(PC.Raid,Id)>0;
             },
             Button(SNew(SHorizontalBox)
-                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Portraits[Id].Show(43,48)]
-                +SHorizontalBox::Slot().FillWidth(1).Padding(8,0,0,0).VAlign(VAlign_Center)
-                [
-                    SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(SHorizontalBox)
-                        +SHorizontalBox::Slot().FillWidth(1)
-                        [Fit(Caption(FString::Printf(TEXT("%d    %s"),Id+1,*Role(Id)),14,Paper))]
-                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                        [Live([Id](const auto&,const auto& S){
-                            return FString::Printf(TEXT("%d ready"),DreamRaid::Available(S,Id));
-                        },12,Mint)]
-                    ]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
-                    [Fit(Caption(Hint,11,Chalk))]
-                ],
-                Dark,62,[Id](auto& PC){
-                    if (Attacking(PC) && DreamRaid::Available(PC.Raid,Id)>0) PC.RaidRole=Id;
-                },When([Id](const auto& PC){return Attacking(PC) && DreamRaid::Available(PC.Raid,Id)>0;})));
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [SNew(SBox).WidthOverride(14)[Fit(Caption(FString::FromInt((Id+1)%10),11,Gold),HAlign_Center)]]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(1,0,2,0)[Portrait(Id,34)]
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [Fit(Caption(Role(Id),11,Paper))]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2,0,0,0)
+                [SNew(SBox).WidthOverride(22)[Fit(Live([Id](const auto&,const auto& S){
+                    return FString::FromInt(DreamRaid::Available(S,Id));
+                },12,Mint),HAlign_Center)]],
+                Dark,39,[Id,Ready](auto& PC){ if (Ready(PC)) PC.RaidRole=Id; },When(Ready)));
+    }
+    FWidget Roster() const
+    {
+        static_assert(DreamTown::Roles==10,"The crew picker has two columns and five rows");
+        const auto Rows=SNew(SVerticalBox);
+        for (int32 Id=0;Id<DreamTown::Roles;Id+=2)
+        {
+            Rows->AddSlot().AutoHeight().Padding(0,0,0,3)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,5,0)[RoleButton(Id)]
+                +SHorizontalBox::Slot().FillWidth(1)[RoleButton(Id+1)]
+            ];
+        }
+        return Rows;
+    }
+    FWidget AbilityCard() const
+    {
+        return Pad(Navy,FMargin(10,4),SNew(SVerticalBox)
+            +SVerticalBox::Slot().FillHeight(1)
+            [Fit(Live([](const auto& PC,const auto& S){
+                if (!DreamRaid::Reserve(S)) return FString(TEXT("All waves deployed"));
+                return FString::Printf(TEXT("%s    /    %s"),*Role(PC.RaidRole),
+                    UTF8_TO_TCHAR(DreamTown::AbilityName(PC.RaidRole)));
+            },11,Gold))]
+            +SVerticalBox::Slot().FillHeight(1)
+            [Fit(Live([](const auto& PC,const auto& S){
+                if (!DreamRaid::Reserve(S)) return FString(TEXT("Survivors head home after the raid."));
+                return FString(UTF8_TO_TCHAR(DreamTown::Specialty(PC.RaidRole)));
+            },11,Chalk))]);
     }
     FWidget Batch(int32 Amount) const
     {
         return Highlight([Amount](const auto& PC){return PC.RaidAmount==Amount && DreamRaid::Reserve(PC.Raid)>0;},
             Button(Fit(Caption(Amount==1 ? TEXT("SINGLE    1") : TEXT("GROUP    UP TO 3"),12,Paper),HAlign_Center),
-                Blue,41,[Amount](auto& PC){if (Attacking(PC)) PC.RaidAmount=Amount;},
+                Blue,36,[Amount](auto& PC){if (Attacking(PC)) PC.RaidAmount=Amount;},
                 When([](const auto& PC){return Attacking(PC) && DreamRaid::Reserve(PC.Raid)>0;})));
     }
     static FString DropHint(const ADreamController& PC,const FState& S)
@@ -399,49 +428,91 @@ private:
     }
     static FString RallyTitle(const ADreamController&,const FState& S)
     {
-        if (DreamTown::IsPlot(S.focus) && S.hp[S.focus]>0)
+        if (DreamTown::OpenLot(S,S.focus) && S.hp[S.focus]>0)
             return FString::Printf(TEXT("FOCUS    /    %s"),*Building(S.kind[S.focus]));
         if (S.rally>0) return FString::Printf(TEXT("RALLY RECHARGING    /    %ds"),SecondsLeft(S.rally));
         return TEXT("RALLY READY");
     }
     FWidget AttackPanel() const
     {
+        // 536 logical pixels inside the sidebar. All ten choices remain visible
+        // throughout the deadline. Unit counts refresh without rebuilding rows.
         return SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride(86)[Goal()]]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,6)
+            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride(70)[Goal()]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,4)
             [
                 SNew(SBox).HeightOverride(23)
                 [Fit(Live([](const auto&,const auto& S){
                     if (!S.sent) return FString::Printf(TEXT("FIRST DEPLOYMENT    /    %ds left"),SecondsLeft(DreamRaid::FirstDrop-S.tick));
                     return FString::Printf(TEXT("DEPLOY CREW     /     %d in reserve"),DreamRaid::Reserve(S));
-                },14,Gold))]
+                },13,Gold))]
             ]
-            +SVerticalBox::Slot().AutoHeight()[RoleRow(0)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,5)[RoleRow(1)]
-            +SVerticalBox::Slot().AutoHeight()[RoleRow(2)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)
+            +SVerticalBox::Slot().AutoHeight()[Roster()]
+            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride(47)[AbilityCard()]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)
             [
                 SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,6,0)[Batch(1)]
                 +SHorizontalBox::Slot().FillWidth(1)[Batch(3)]
             ]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,7,0,8)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,6)
             [
-                SNew(SBox).HeightOverride(39)
-                [Pad(Mint,FMargin(8,2),Fit(Live(DropHint,13,Ink),HAlign_Center))]
+                SNew(SBox).HeightOverride(34)
+                [Pad(Mint,FMargin(8,2),Fit(Live(DropHint,12,Ink),HAlign_Center))]
             ]
             +SVerticalBox::Slot().FillHeight(1)
             [
-                Pad(Navy,FMargin(11,7),
+                Pad(Navy,FMargin(10,5),
                     SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight()[Fit(Live(RallyTitle,12,Gold))]
-                    +SVerticalBox::Slot().FillHeight(1).Padding(0,3,0,0)
+                    +SVerticalBox::Slot().FillHeight(1)[Fit(Live(RallyTitle,11,Gold))]
+                    +SVerticalBox::Slot().FillHeight(1)
                     [Fit(Live([](const auto&,const auto& S){
-                        if (S.rally>0)
-                            return FString::Printf(TEXT("Next rally in %ds. Crew choose their own targets when focus ends."),SecondsLeft(S.rally));
-                        return FString(TEXT("Click a building to focus your crew on it for 7 seconds. Rally recharges in 10 seconds."));
-                    },11,Chalk,349))])
+                        if (S.rally>0) return FString::Printf(TEXT("Next rally in %ds. Crew pick targets automatically."),SecondsLeft(S.rally));
+                        return FString(TEXT("Click a building to rally for 7s. Recharges in 10s."));
+                    },11,Chalk))])
             ];
+    }
+    FWidget GuardCard(int32 SlotId) const
+    {
+        const auto FacesInSlot=SNew(SOverlay);
+        for (int32 Id=0;Id<DreamTown::Roles;++Id)
+        {
+            FacesInSlot->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+            [SNew(SBox).Visibility(Show([Id,SlotId](const auto& PC){
+                return SlotId<PC.Raid.guards && PC.Raid.guard[SlotId].role==Id;
+            }))[Portrait(Id,48)]];
+        }
+        return SNew(SBox).Visibility(Show([SlotId](const auto& PC){return SlotId<PC.Raid.guards;}))
+        [
+            Pad(Ink,FMargin(4,5),
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[FacesInSlot]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,2)
+                [Fit(Live([SlotId](const auto&,const auto& S){
+                    return SlotId<S.guards ? Role(S.guard[SlotId].role) : FString();
+                },10,Paper),HAlign_Center)]
+                +SVerticalBox::Slot().AutoHeight()
+                [Fit(Live([SlotId](const auto&,const auto& S){
+                    if (SlotId>=S.guards) return FString();
+                    const auto& G=S.guard[SlotId];
+                    if (G.hp<=0) return FString(TEXT("Out"));
+                    if (G.jam) return FString(TEXT("Jammed"));
+                    if (G.slow) return FString(TEXT("Gummed"));
+                    if (G.heal) return FString(TEXT("Healed"));
+                    if (G.cheer) return FString(TEXT("Boosted"));
+                    return FString::Printf(TEXT("%d HP"),G.hp);
+                },10,Mint),HAlign_Center)])
+        ];
+    }
+    FWidget GuardStrip() const
+    {
+        const auto Slots=SNew(SHorizontalBox);
+        for(int32 I=0;I<DreamRaid::MaxGuards;++I)
+            Slots->AddSlot().FillWidth(1).Padding(2,0)[GuardCard(I)];
+        return SNew(SOverlay)
+            +SOverlay::Slot()[Slots]
+            +SOverlay::Slot()[SNew(SBox).Visibility(Show([](const auto& PC){return !PC.Raid.guards;}))
+                [Pad(Ink,FMargin(10),Fit(Caption(TEXT("No guards on duty. Your buildings are holding the line."),12,Chalk,335)))]];
     }
     FWidget DefencePanel() const
     {
@@ -462,16 +533,10 @@ private:
                     +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
                     [Fit(Live(RallyTitle,12,Gold))])
             ]
-            +SVerticalBox::Slot().FillHeight(1)
-            [
-                Pad(Ink,FMargin(14,10),
-                    SNew(SHorizontalBox)
-                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakeTownBuildingIcon(5,87)]
-                    +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0).VAlign(VAlign_Center)
-                    [
-                        Fit(Caption(TEXT("Buildings recover after the raid. A shield protects your town once the result is in."),12,Chalk,232))
-                    ])
-            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)[Caption(TEXT("YOUR GUARDS"),11,Pink)]
+            +SVerticalBox::Slot().AutoHeight()[GuardStrip()]
+            +SVerticalBox::Slot().FillHeight(1).Padding(0,6,0,0)
+            [Fit(Caption(TEXT("Buildings and guards recover after the raid."),11,Chalk))]
             +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)
             [Action(TEXT("ESC    CLOSE LIVE VIEW"),Green,51,[](auto& PC){PC.CloseRaid();})];
     }
@@ -594,7 +659,7 @@ private:
                     if (!PC.RaidNotice.IsEmpty()) return PC.RaidNotice;
                     if (DreamRaid::Ended(S)) return FString(TEXT("The final board is available for inspection."));
                     if (PC.bRaidDefender) return FString(TEXT("Close this view and press V to watch again."));
-                    if (!S.sent) return FString(TEXT("Choose a crew with 1, 2 or 3, then click a turquoise + on the edge of town."));
+                    if (!S.sent) return FString(TEXT("Choose a crew with 1 to 9 or 0, then click a turquoise + to deploy."));
                     return FString(TEXT("Click a + to reinforce. Click a building to rally. Hover to inspect health and range."));
                 },12,Paper)))
             ]

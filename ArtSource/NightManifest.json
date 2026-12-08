@@ -1,0 +1,34 @@
+{
+  "title": "Springfield After Dark",
+  "version": "0.12.0",
+  "assets": {
+    "Night_Icons": {
+      "width": 2048,
+      "height": 1280,
+      "mode": "RGBA",
+      "sha256": "a76c368e55f7c0d89c20f81fe6991441a31a6ec6a65bf4576495b122c49709c8",
+      "pixel_sha256": "f5f77e228294811e72e0f94a8d71bd8a09181e93062bbbc73a93f2218fee5622"
+    },
+    "Night_Plow": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGB",
+      "sha256": "84772c97e41c98d0a928ecb1288c50aa1f5dd67a9532448c9c62263b14488e78",
+      "pixel_sha256": "d9788bab77745b8a8ad09617a735378d7b9875249fba08d4364dce0194f18ca6"
+    },
+    "Night_Sky": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGB",
+      "sha256": "a9ca50800d25937d309512b050d58cbe30b273878e32d2cd1ee680fcfc3ffa93",
+      "pixel_sha256": "6b7884cdec69d6b28108f657d52ec173103253deee3834212afd70fb86f7b0be"
+    },
+    "Night_Space": {
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGB",
+      "sha256": "f694afabbdac2df398c694d6994e38c019cfea6b04eabf7518bf871ee05d0117",
+      "pixel_sha256": "d5177b1abad301987084adc91daddf55ada8aa002214bba5b8e86d047797106a"
+    }
+  }
+}

@@ -6,14 +6,18 @@ void ADreamWorldMode::SendFrames()
 {
     const int32 Limit=FMath::Clamp(GetDefault<UDreamSettings>()->VisibleRivals,1,DreamWire::MaxGhosts);
     TArray<const FDreamSeat*> Zones[Dream::LevelCount];
-    for (const auto& Item:Seats) if (!Item.Value.bInTown) Zones[Item.Value.Run.level].Add(&Item.Value);
+    for (const auto& Item:Seats) if (!Item.Value.bInTown && !Item.Value.MidwayId && !Item.Value.FamilyId) Zones[Item.Value.Run.level].Add(&Item.Value);
     for (const auto& Item:Seats)
     {
         const FDreamSeat& User=Item.Value;
         ADreamController* PC=User.Owner.Get();
         if (!PC || User.bInTown) continue;
         const auto& Self=User.Run;
-        const float Cam=Dream::CameraX(Self);
+        // A locked room and a classic scrolling camera can see different peers.
+        // Include both windows without increasing the configured ghost limit.
+        const float ClassicCam=Dream::CameraX(Self);
+        const float RoomCam=Dream::SceneryCameraX(Self);
+        const bool bHD=GetDefault<UDreamSettings>()->bRemasteredBackgrounds;
         DreamWire::Ghost Ghosts[DreamWire::MaxGhosts];
         float Distances[DreamWire::MaxGhosts]{};
         int32 N=0;
@@ -22,8 +26,11 @@ void ADreamWorldMode::SendFrames()
             const auto& R=Other->Run;
             if (R.id==Self.id) continue;
             const bool bRival=R.id==User.Rival;
-            if (!bRival && (R.x<Cam-20 || R.x>Cam+276 || User.Rival || Other->Rival)) continue;
-            const float Distance=bRival ? -1000.f : FMath::Abs(R.x-Self.x)+.2f*FMath::Abs(R.y-Self.y)+(Other->bBot?300.f:0.f);
+            const bool bInClassic=R.x>=ClassicCam-20 && R.x<=ClassicCam+276;
+            const bool bInRoom=R.x>=RoomCam-20 && R.x<=RoomCam+276;
+            if (!bRival && ((!bInRoom && !bInClassic) || User.Rival || Other->Rival)) continue;
+            const float Outside=(bHD ? bInRoom : bInClassic) ? 0.f : 1000.f;
+            const float Distance=bRival ? -1000.f : Outside+FMath::Abs(R.x-Self.x)+.2f*FMath::Abs(R.y-Self.y)+(Other->bBot?300.f:0.f);
             if (N==Limit && Distance>=Distances[N-1]) continue;
             int32 At=FMath::Min(N,Limit-1);
             while (At>0 && Distance<Distances[At-1])

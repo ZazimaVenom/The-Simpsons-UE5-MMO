@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem VerifySetup.cmd [/noPause] - build the editor and run all nine UE automation tests.
+rem VerifySetup.cmd [/noPause] - build the editor and run all seventeen UE automation tests.
 rem Optional custom engine: set "UE_ROOT=D:\Epic Games\UE_5.8"
 if not exist "%~dp0PackageGame.cmd" goto missing
 if "%~1"=="" goto run

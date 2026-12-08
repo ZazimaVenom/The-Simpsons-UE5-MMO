@@ -40,6 +40,32 @@ bool FDreamLiveInvasionTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("One settlement"),DreamRaid::Settle(Battle,A,B).error==0 && A.raids==1 && B.shield>0);
     TestTrue(TEXT("Duplicate settlement rejected"),DreamRaid::Settle(Battle,A,B).error==DreamRaid::AlreadySettled && A.raids==1);
     TestTrue(TEXT("Towns remain saveable"),DreamTown::Valid(A) && DreamTown::Valid(B));
+
+    // Exercise a far-edge house and every role using the same public
+    // spectator codec that a packaged client receives on the listen host.
+    DreamTown::Start(A,7);
+    DreamTown::Start(B,8);
+    for (int& N:A.crew) N=1;
+    for (int& N:B.crew) N=1;
+    B.expansion=DreamTown::MaxExpansion;
+    const int32 Last=DreamTown::Lots(B)-1;
+    B.kind[DreamTown::HQ(B)]=2;
+    B.kind[Last]=1;
+    B.level[Last]=1;
+    if (!TestTrue(TEXT("8 by 8 town opens with 32 gates"),
+        !DreamRaid::Begin(Battle,A,B) && DreamRaid::GateCount(Battle)==32 && Battle.hq==Last)) return false;
+    for (int32 RoleIndex=0;RoleIndex<DreamTown::Roles;++RoleIndex)
+    {
+        if (!TestTrue(TEXT("Expanded roster deploys from the outer streets"),
+            !DreamRaid::Deploy(Battle,RoleIndex,DreamRaid::MaxGates-1-RoleIndex,1))) return false;
+    }
+    TestTrue(TEXT("Expanded house is a rally target"),!DreamRaid::Rally(Battle,Last));
+    RaidWire::Packet ExpandedFrame;
+    if (!TestTrue(TEXT("All ten roles and the last lot survive transport"),
+        ExpandedFrame.Encode(Battle) && RaidWire::Decode(ExpandedFrame.data,ExpandedFrame.size,View) &&
+        View.expansion==B.expansion && View.focus==Last && View.sent==DreamTown::Roles && !DreamRaid::Reserve(View))) return false;
+    for (int32 RoleIndex=0;RoleIndex<DreamTown::Roles;++RoleIndex)
+        TestTrue(TEXT("Public role ID is stable"),View.units[RoleIndex].role==RoleIndex && View.deployed[RoleIndex]==1);
     return true;
 }
 

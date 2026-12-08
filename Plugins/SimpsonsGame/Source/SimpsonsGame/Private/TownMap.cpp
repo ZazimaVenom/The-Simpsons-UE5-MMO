@@ -2,7 +2,11 @@
 
 #include "DreamTown.h"
 #include "TownArt.h"
+#include "CrewArt.h"
+#include "CrewWalk.h"
 #include "TownFootprints.h"
+#include "QuestClues.h"
+#include "ShopArt.h"
 #include "Engine/Texture2D.h"
 #include "Input/Events.h"
 #include "Input/Reply.h"
@@ -27,7 +31,9 @@ constexpr float Width = 820.f, Height = 560.f;
 constexpr float DX = 75.f, DY = 40.f, Apex = 152.f;
 constexpr float Radius = DX * 5.f;
 constexpr float Pitch = DY / DX;
-constexpr int32 Lots = 25;
+constexpr int32 Lots = DreamTown::Plots;
+static_assert(Lots == 25, "The original 5x5 block is the reference for street scaling.");
+static_assert(DreamTown::Kinds == TownFootprints::BuildingCount);
 using V = FVector2f;
 
 static V Project(float Column, float Row)
@@ -37,10 +43,28 @@ static V Project(float Column, float Row)
 
 static V Centre(int32 Plot)
 {
-    return Project(float(Plot % 5), float(Plot / 5));
+    return Project(float(DreamTown::Col(Plot)), float(DreamTown::Row(Plot)));
 }
 
-static bool InBounds(int32 Plot) { return Plot >= 0 && Plot < Lots; }
+static bool InBounds(int32 Plot) { return DreamTown::IsPlot(Plot); }
+
+// Keep the summit of the road network anchored below the skyline. The entire
+// isometric layer, including sprites and footprints, shares this transform.
+// The shop lawn, story prizes and sky keep their original visual scale.
+static float GridFit(const DreamTown::Town& T)
+{
+    return float(DreamTown::Side)/float(FMath::Max(DreamTown::Side,DreamTown::SideOf(T)));
+}
+static V ToMap(const DreamTown::Town& T,V StreetPoint)
+{
+    const V Pivot=Project(-.5f,-.5f);
+    return Pivot+(StreetPoint-Pivot)*GridFit(T);
+}
+static V ToStreet(const DreamTown::Town& T,V MapPoint)
+{
+    const V Pivot=Project(-.5f,-.5f);
+    return Pivot+(MapPoint-Pivot)/GridFit(T);
+}
 
 static FLinearColor TownColour(uint32 Hex, float Alpha = 1.f)
 {
@@ -73,7 +97,7 @@ public:
     void Construct(const FArguments&, int32 Kind, float Size)
     {
         Art = SharedArt();
-        Image = Kind >= 1 && Kind <= 9 ? Art->Building(Kind) : nullptr;
+        Image = Kind >= 1 && Kind <= DreamTown::Kinds ? Art->Building(Kind) : nullptr;
         ChildSlot
         [
             SNew(SBox).WidthOverride(Size).HeightOverride(Size)
@@ -244,10 +268,13 @@ public:
         Bind = MoveTemp(Links);
         Art = SharedArt();
         for (int32 I = 0; I < 8; ++I) Bart[I].Load(FString::Printf(TEXT("BartRun%d"), I));
+        NewCrew.Load();
         Lisa.Load(TEXT("FairyLisa"));
         Germ.Load(TEXT("Germ"));
         Mailbox.Load(TEXT("Mailbox"));
         Balloon.Load(TEXT("Airship"));
+        Souvenirs.Load();
+        DecorationArt.Load();
         SetClipping(EWidgetClipping::ClipToBounds);
         ForceVolatile(true);
         SetCursor(TOptional<EMouseCursor::Type>(EMouseCursor::Hand));
@@ -258,7 +285,34 @@ public:
     virtual void Tick(const FGeometry& Geometry, const double Now, const float Delta) override
     {
         SLeafWidget::Tick(Geometry, Now, Delta);
-        Clock += FMath::Min(.1f, Delta);
+        const float Elapsed=FMath::Clamp(Delta,0.f,.1f);
+        Clock=FMath::Fmod(Clock+Elapsed,7200.f);
+        WalkTime+=Elapsed;
+        const auto* Town=Bind.Read ? Bind.Read() : nullptr;
+        if (!Town) { if (ResidentsOnFoot.known) ResidentsOnFoot.Reset(); return; }
+        ResidentsOnFoot.Sync(*Town,Bind.Visiting && Bind.Visiting(),WalkTime);
+        const int32 CurrentSide=DreamTown::SideOf(*Town);
+        if (CurrentSide!=ShownSide)
+        {
+            ShownSide=CurrentSide;
+            Hover=-1;
+            View=FView{};
+        }
+        const int32 Focus=Bind.Selection ? Bind.Selection():-1;
+        if (Focus!=FocusedPlot)
+        {
+            FocusedPlot=Focus;
+            if (View.Zoom>1.f && DreamTown::OpenLot(*Town,Focus))
+            {
+                const V C=ToMap(*Town,Centre(Focus))*View.Zoom+View.Pan;
+                if (C.X<48 || C.Y<94 || C.X>Width-48 || C.Y>Height-48)
+                {
+                    View.Pan+=V(Width*.5f,Height*.5f)-C;
+                    View.ClampPan();
+                    Hover=-1;
+                }
+            }
+        }
     }
 
     virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override
@@ -279,7 +333,7 @@ public:
     {
         const V Pointer = FView::LocalPoint(Geometry, Event);
         const V Before = View.ToWorld(Pointer);
-        View.Zoom = FMath::Clamp(View.Zoom + Event.GetWheelDelta() * .16f, 1.f, 1.96f);
+        View.Zoom = FMath::Clamp(View.Zoom + Event.GetWheelDelta() * .16f, 1.f, 3.f);
         View.Pan = Pointer - Before * View.Zoom;
         View.ClampPan();
         Hover = Hit(View.ToWorld(Pointer));
@@ -325,6 +379,12 @@ private:
     V LastDrag = V(0.f, 0.f);
     TSharedPtr<FTownArt> Art;
     FSprite Bart[8], Lisa, Germ, Mailbox, Balloon;
+    FSpringfieldCrewArt NewCrew;
+    CrewWalk::Crowd ResidentsOnFoot;
+    double WalkTime=0.;
+    int32 ShownSide=0, FocusedPlot=-1;
+    FQuestClues Souvenirs;
+    FShopArt DecorationArt;
     float Clock = 0.f;
     int32 Hover = -1;
 
@@ -332,11 +392,13 @@ private:
     {
         const DreamTown::Town* Town = Bind.Read ? Bind.Read() : nullptr;
         if (!Town) return -1;
+        P=ToStreet(*Town,P);
+        const int32 Edge=DreamTown::SideOf(*Town)-1;
         const float U = (P.X - Width * .5f) / DX;
         const float T = (P.Y - Apex) / DY;
         const int32 Column = FMath::FloorToInt((T + U + 1.f) * .5f);
         const int32 Row = FMath::FloorToInt((T - U + 1.f) * .5f);
-        const int32 Cell = Row >= 0 && Column >= 0 && Row < 5 && Column < 5 ? Row * 5 + Column : -1;
+        const int32 Cell = Row >= 0 && Column >= 0 && Row <= Edge && Column <= Edge ? DreamTown::Lot(Column,Row) : -1;
         // Every plot has an unambiguous central target, even when the next
         // street has a tall roof. Outside it, prefer the frontmost visible roof.
         if (InBounds(Cell))
@@ -344,11 +406,11 @@ private:
             const V D = P - Centre(Cell);
             if (FMath::Abs(D.X) / DX + FMath::Abs(D.Y) / DY < .57f) return Cell;
         }
-        for (int32 Depth = 8; Depth >= 0; --Depth)
+        for (int32 Depth = 2*Edge; Depth >= 0; --Depth)
         {
-            for (int32 C = FMath::Max(0, Depth - 4); C <= FMath::Min(4, Depth); ++C)
+            for (int32 C = FMath::Max(0, Depth - Edge); C <= FMath::Min(Edge, Depth); ++C)
             {
-                const int32 Plot = (Depth - C) * 5 + C;
+                const int32 Plot = DreamTown::Lot(C,Depth-C);
                 if (!Town->kind[Plot]) continue;
                 const V Relative = P - Centre(Plot);
                 if (TownFootprints::Contains(Town->kind[Plot], DX, DY, Relative.X, Relative.Y)) return Plot;
@@ -357,23 +419,26 @@ private:
         return Cell;
     }
 
-    void Streets(const FPaintBoard& P) const
+    void Streets(const FPaintBoard& P,const FPaintBoard& Landscape,const DreamTown::Town& T) const
     {
-        P.Image(0, Art->Backdrop(), V(0, 0), V(Width, Height));
+        Landscape.Image(0, Art->Backdrop(), V(0, 0), V(Width, Height));
         const float Flight = FMath::Fmod(Clock * 7.f + 154.f, Width + 100.f) - 50.f;
-        P.Grounded(1, Balloon.Get(), V(Flight, 56.f + FMath::Sin(Clock * .74f) * 5.f), 38, 46);
-        const V Middle = Centre(12);
-        P.Diamond(1, Middle + V(0, 5), Radius + 19, TownColour(0x244A29, .58f));
-        P.Diamond(1, Middle, Radius + 18, TownColour(0x263548));
-        P.Diamond(1, Middle, Radius + 15, TownColour(0xFBF4DB));
-        P.Diamond(1, Middle, Radius + 9, TownColour(0x677183));
-        P.Outline(2, Middle, Radius + 6, TownColour(0x38475D), 1.4f);
+        Landscape.Grounded(1, Balloon.Get(), V(Flight, 56.f + FMath::Sin(Clock * .74f) * 5.f), 38, 46);
+        const int32 Side=DreamTown::SideOf(T);
+        const float Half=.5f*float(Side-1);
+        const float ExtentRadius=Radius*float(Side)/float(DreamTown::Side);
+        const V Middle=Project(Half,Half);
+        P.Diamond(1, Middle + V(0, 5), ExtentRadius + 19, TownColour(0x244A29, .58f));
+        P.Diamond(1, Middle, ExtentRadius + 18, TownColour(0x263548));
+        P.Diamond(1, Middle, ExtentRadius + 15, TownColour(0xFBF4DB));
+        P.Diamond(1, Middle, ExtentRadius + 9, TownColour(0x677183));
+        P.Outline(2, Middle, ExtentRadius + 6, TownColour(0x38475D), 1.4f);
 
         // Centre markings line up with the internal grid and the service loop.
-        for (int32 Street = 0; Street <= 5; ++Street)
+        for (int32 Street = 0; Street <= Side; ++Street)
         {
             const float Axis = float(Street) - .5f;
-            for (int32 Section = 0; Section < 5; ++Section)
+            for (int32 Section = 0; Section < Side; ++Section)
             {
                 for (int32 Dash = 0; Dash < 3; ++Dash)
                 {
@@ -384,7 +449,7 @@ private:
                 }
             }
         }
-        for (int32 Plot = 0; Plot < Lots; ++Plot)
+        for (int32 Plot = 0; Plot < DreamTown::Lots(T); ++Plot)
         {
             const V C = Centre(Plot);
             const bool bSunny = (Plot % 2 == 0);
@@ -404,10 +469,98 @@ private:
         }
         for (int32 I = 0; I < 3; ++I)
         {
-            const V C = Project(4.82f, .25f + 1.44f * float(I));
+            const V C = Project(float(Side)-.18f, .25f + 1.44f * float(I));
             P.Diamond(4, C, 8, TownColour(0x284A2F, .5f), .36f);
             P.Grounded(5, Mailbox.Get(), C, 11, 23);
         }
+    }
+
+    // The three shop spots have no plot IDs, production, or defender stats.
+    // Visitors see only the owner's displayed pieces. The lower-right lawn
+    // is reserved for the owner's chapter rewards.
+    void LawnDisplays(const FPaintBoard& P, const DreamTown::Town& T, bool bRival) const
+    {
+        static constexpr float Lawns[3][2]={{137.f,149.f},{683.f,149.f},{102.f,454.f}};
+        for (int32 SlotIndex = 0; SlotIndex < 3; ++SlotIndex)
+        {
+            const int32 ItemId = DreamTown::Decor(T, SlotIndex);
+            const auto* Sprite = DecorationArt.Icon(ItemId);
+            if (!Sprite) continue;
+            const V Foot(Lawns[SlotIndex][0], Lawns[SlotIndex][1]);
+            const V Size = FPaintBoard::SizeOf(Sprite, 86.f, 71.f);
+            const float Half = FMath::Clamp(Size.X * .6f, 29.f, 51.f);
+            P.Diamond(1, Foot + V(0, 4), Half, TownColour(0x225929, .56f), .43f);
+            P.Diamond(2, Foot, Half, TownColour(0x35482B), .43f);
+            P.Diamond(2, Foot, Half - 2.f, TownColour(0xFFF2BA), .43f);
+            P.Diamond(2, Foot, Half - 6.f, TownColour(0x90D242), .43f);
+            P.Image(3, Sprite, Foot - V(.5f * Size.X, Size.Y - 6.f), Size);
+            const float Light = FMath::Sin(Clock * 2.6f + float(SlotIndex) * 2.1f);
+            if (Light > .4f)
+            {
+                const auto Tint = TownColour(0xFFF7B2, (Light - .4f) * 1.5f);
+                const V Point = Foot - V(Size.X * .32f, Size.Y * .64f);
+                const float Arm = 4.5f * Light;
+                P.Line(4, Point - V(Arm, 0), Point + V(Arm, 0), Tint, 1.3f);
+                P.Line(4, Point - V(0, Arm), Point + V(0, Arm), Tint, 1.3f);
+            }
+            if (!bRival)
+            {
+                const V Badge = Foot + V(Half * .44f, 1.f);
+                P.Rect(4, Badge, V(15, 15), TownColour(0x10233F));
+                P.Rect(4, Badge + V(1, 1), V(13, 13), TownColour(0x72E5D3));
+                P.Text(5, Badge + V(4, 0), FString::FromInt(SlotIndex + 1), 9, TownColour(0x10233F));
+            }
+        }
+    }
+
+    // Permanent chapter prizes live on the southeast lawn, outside all
+    // lots and the delivery lane. They have no collision or separate input.
+    void StoryGarden(const FPaintBoard& P, const DreamTown::Town& T) const
+    {
+        static_assert(DreamTown::QuestCount==25 && DreamTown::QuestChapters==5);
+        const int32 Earned = FMath::Clamp((T.questStep - 1) / 5, 0, 5);
+        if (!Earned || !Souvenirs.Icon(0)) return;
+        const V Green(704.f, 456.f);
+        if (Earned == 5)
+        {
+            const auto* Founder = Souvenirs.Icon(4);
+            // Keep the plinth planted. Only the reflected highlights move.
+            P.Diamond(1, Green + V(0, 4), 49.f, TownColour(0x285735, .55f), .44f);
+            P.Diamond(2, Green, 49.f, TownColour(0x70503D), .44f);
+            P.Diamond(2, Green, 46.5f, TownColour(0xFFE49A), .44f);
+            P.Diamond(2, Green, 41.f, TownColour(0x73C742), .44f);
+            P.Grounded(3, Founder, Green + V(0, 5), 60.f, 76.f);
+            for (int32 I = 0; I < 2; ++I)
+            {
+                const float Flare = FMath::Max(0.f, FMath::Sin(Clock * 2.8f + 3.14f * float(I)));
+                if (Flare < .05f) continue;
+                const auto Shine = TownColour(0xFFF8AA, Flare * Flare);
+                const V Point = Green + (I == 0 ? V(-16, -47) : V(19, -31));
+                const float Arm = Flare * 4.f;
+                P.Line(4, Point - V(Arm, 0), Point + V(Arm, 0), Shine, 1.2f);
+                P.Line(4, Point - V(0, Arm), Point + V(0, Arm), Shine, 1.2f);
+            }
+        }
+        // First two prizes flank the monument, the next two sit toward the
+        // player. Clear space between each stand keeps every icon readable.
+        for (int32 I = 0; I < FMath::Min(4, Earned); ++I)
+        {
+            const float Sign = (I % 2) ? 1.f : -1.f;
+            const V Foot = Green + (I < 2 ? V(Sign * 71.f, 2.f) : V(Sign * 35.f, 29.f));
+            const float Bob = 1.3f * FMath::Sin(Clock * 2.1f + float(I) * 1.45f);
+            P.Diamond(1, Foot + V(0, 2), 21.f, TownColour(0x254927, .56f), .42f);
+            P.Diamond(2, Foot, 19.5f, TownColour(0x4F3C51), .42f);
+            P.Diamond(2, Foot - V(0, 2), 18.5f, TownColour(0xFFE69C), .42f);
+            P.Diamond(3, Foot - V(0, 2), 15.f, TownColour(0x926646), .42f);
+            P.Grounded(4, Souvenirs.Icon(I), Foot - V(0, 4.f + Bob), 32.f, 30.f);
+        }
+    }
+
+    void Lawns(const FPaintBoard& P,const DreamTown::Town& Model,bool bRival) const
+    {
+        const auto* Town=&Model;
+        LawnDisplays(P, *Town, bRival);
+        if (!bRival) StoryGarden(P, *Town);
     }
 
     void Highlight(const FPaintBoard& P, int32 Plot, bool bSelected, bool bRival) const
@@ -418,6 +571,44 @@ private:
         P.Diamond(5, C, 61.f, FLinearColor(Colour.R, Colour.G, Colour.B, .21f));
         P.Outline(5, C, 65.f, TownColour(0x17223B), bSelected ? 6.f : 4.f);
         P.Outline(6, C, 65.f, Colour, bSelected ? 3.6f : 2.f);
+    }
+
+    // Atlas-local attachment points use the same transform as the foundation.
+    // Everything here runs on the viewing client and leaves plot picking alone.
+    void LandmarkLights(const FPaintBoard& P, int32 Layer, V C, int32 Kind) const
+    {
+        if (Kind < TownFootprints::FirstLandmark || Kind > TownFootprints::BuildingCount) return;
+        const auto Bounds = TownFootprints::Place(Kind, DX, DY);
+        const auto FromPixel = [C, Bounds, Kind](float X, float Y)
+        {
+            const auto& Crop = TownFootprints::Buildings[Kind - 1];
+            const float Along = X * Bounds.W / Crop.Width;
+            return C + V(Bounds.X + Along, Bounds.Y + Y * Bounds.H / Crop.Height + Bounds.Shear * Along);
+        };
+        const float Phase = Clock + float(Kind) * .73f;
+        const float Pulse = .5f + .5f * FMath::Sin(Phase * 3.4f);
+        if (Kind == 12 || Kind == 13)
+        {
+            // Bubbles over Burns' cylinders and curls of steam over the bun.
+            for (int32 I = 0; I < 3; ++I)
+            {
+                const float Age = FMath::Fmod(Phase * .64f + float(I) / 3.f, 1.f);
+                const V Origin = Kind == 12 ? FromPixel(I == 0 ? 389.f : 325.f, I == 0 ? 51.f : 19.f)
+                                            : FromPixel(192.f + 36.f * I, 24.f);
+                const V Pos = Origin + V(2.3f * FMath::Sin(6.f * Age + I), -12.f * Age);
+                const float A = FMath::Sin(Age * 3.14159265f);
+                if (Kind == 12) P.Diamond(Layer, Pos, 1.2f + Age, TownColour(0xC8FF49, A), 1.f);
+                else P.Line(Layer, Pos, Pos + V(1.1f, -3.f), TownColour(0xFFFCDC, .72f * A), 1.6f);
+            }
+            return;
+        }
+        const V Light = Kind == 10 ? FromPixel(208,143) : Kind == 11 ? FromPixel(65,246) :
+                        Kind == 14 ? FromPixel(116,90) : FromPixel(375,13);
+        const auto Glow = TownColour(Kind == 15 ? 0xFF7069 : Kind == 10 ? 0xFFF1A3 : 0xBAFCFF, .24f + .74f * Pulse);
+        const float Arm = 1.f + 3.2f * Pulse;
+        P.Line(Layer, Light - V(Arm,0), Light + V(Arm,0), Glow, 1.1f);
+        P.Line(Layer, Light - V(0,Arm), Light + V(0,Arm), Glow, 1.1f);
+        P.Diamond(Layer, Light, .8f + Pulse, TownColour(0xFFFFFF, Pulse), 1.f);
     }
 
     void Block(const FPaintBoard& P, const DreamTown::Town& T, int32 Plot, int32 Depth, bool bRival, int32 Selected) const
@@ -436,7 +627,7 @@ private:
             P.Rect(Layer + 1, Point - V(6.f, 1.65f), V(12, 3.3f), TownColour(0xFCFFEB, Opacity));
             return;
         }
-        if (Kind < 1 || Kind > 9) return;
+        if (Kind < 1 || Kind > DreamTown::Kinds) return;
         // Selection animates the pointer only. The contact shadow, grass,
         // painted base and mouse targets share a fixed centre and street axes.
         P.Diamond(Layer, C, 56.f, TownColour(0x254826, .34f));
@@ -444,6 +635,7 @@ private:
         if (Image)
         {
             P.Building(Layer + 1, Image, C, Kind);
+            LandmarkLights(P, Layer + 2, C, Kind);
         }
         else
         {
@@ -454,51 +646,72 @@ private:
         const V Badge = C + V(17, -5);
         const bool bHQ = Kind == 1;
         P.Rect(Layer + 2, Badge, V(17, 16), TownColour(0x121932));
-        P.Rect(Layer + 2, Badge + V(1, 1), V(15, 14), TownColour(bHQ ? 0xFFDB28 : 0x253762));
+        P.Rect(Layer + 2, Badge + V(1, 1), V(15, 14), TownColour(bHQ ? 0xFFDB28 : Kind >= 10 ? 0x08776E : 0x253762));
         P.Text(Layer + 3, Badge + V(4, -1), FString::FromInt(T.level[Plot]), 10, TownColour(bHQ ? 0x101535 : 0xFFFBE4));
         if (!bRival)
         {
-            for (int32 Role = 0; Role < 3; ++Role)
+            int32 Bar=0;
+            for (int32 Role = 0; Role < DreamTown::Roles; ++Role)
             {
                 if (T.training[Role] <= 0 || DreamTown::Required(Role) != Kind) continue;
                 const float Progress = 1.f - FMath::Clamp(float(T.training[Role]) /
                     float(FMath::Max(1, DreamTown::TrainTime(T, Role))), 0.f, 1.f);
-                P.Rect(Layer + 2, C + V(-18, 12), V(35, 6), TownColour(0x0B0D26));
-                P.Rect(Layer + 3, C + V(-17, 13), V(33.f * Progress, 4), TownColour(0x78F3D1));
+                const V Anchor=C+V(-18,11.f+7.f*Bar);
+                P.Rect(Layer + 2, Anchor, V(35, 6), TownColour(0x0B0D26));
+                P.Rect(Layer + 3, Anchor+V(1,1), V(33.f * Progress, 4), TownColour(Bar ? 0xFF9FC5 : 0x78F3D1));
+                ++Bar;
             }
         }
     }
 
     void Residents(const FPaintBoard& P, const DreamTown::Town& T) const
     {
-        // These walkers use existing ROM sprites. Positions are local decoration.
-        // The authoritative crew totals are never modified by animation.
-        for (int32 I = 0; I < 5; ++I)
+        const int32 Side=DreamTown::SideOf(T);
+        const float Scale=FMath::Clamp(1.06f-float(ResidentsOnFoot.count)*.0025f,.69f,1.f);
+        const float Size=(38.f+float(Side-5)*3.f)*Scale;
+        for (int32 I=0; I<CrewWalk::Seats; ++I)
         {
-            const int32 Role = I % 3;
-            if (T.crew[Role] < (I / 3) + 1) continue;
-            const float Offset = float(I) * 1.72f;
-            const float Travel = FMath::Fmod(Clock * (.31f + .025f * I) + Offset, 9.6f);
-            const float Along = -.4f + (Travel > 4.8f ? 9.6f - Travel : Travel);
-            const float Lane = float((I * 3 + 1) % 5) + .5f;
-            const bool bAcross = (I % 2 == 0);
-            const V C = bAcross ? Project(Along, Lane) : Project(Lane, Along);
-            const int32 Depth = FMath::Clamp(FMath::FloorToInt(Along + Lane), 0, 8);
-            const int32 Layer = 7 + 5 * Depth + 4;
-            const int32 Frame = FMath::FloorToInt(Clock * 9.f + 2.f * I) % 8;
-            const float Bounce = FMath::Sin(Clock * 4.7f + Offset);
-            const bool bLeft = bAcross ? Travel > 4.8f : Travel <= 4.8f;
-            const FSlateBrush* Brush = Role == 0 ? Bart[Frame].Get(bLeft) : Role == 1 ? Lisa.Get(bLeft) : Germ.Get(bLeft);
-            const float HeightAbove = Role == 0 ? 0.f : Role == 1 ? 8.f + 4.f * Bounce : FMath::Abs(Bounce) * 4.f;
-            P.Diamond(Layer, C, 8.f, TownColour(0x182639, .42f), .31f);
-            P.Grounded(Layer, Brush, C - V(0, HeightAbove), Role == 0 ? 16.f : 25.f, Role == 0 ? 26.f : 23.f);
+            const auto& Person=ResidentsOnFoot.people[I];
+            const int32 Role=Person.role;
+            if (!DreamTown::IsRole(Role) || !T.crew[Role]) continue;
+            const auto Loc=CrewWalk::At(I,WalkTime,Side);
+            const V C=Project(Loc.col,Loc.row);
+            const int32 Depth=FMath::Clamp(FMath::FloorToInt(Loc.col+Loc.row),0,2*(Side-1));
+            const float Age=float(WalkTime-Person.joined);
+            const bool bNew=Age>=0 && Age<2.8f;
+            const int32 Layer=bNew ? 84 : 7+5*Depth+4;
+            const float Bounce=FMath::Sin(Clock*5.f+1.8f*I);
+            P.Diamond(Layer,C,8.f*Scale,TownColour(0x182639,.46f),.31f);
+            if (Role<3)
+            {
+                const int32 Frame=Loc.paused ? 0 : FMath::FloorToInt(Clock*9.f+2.f*I)%8;
+                const FSlateBrush* Sprite=Role==0 ? Bart[Frame].Get(Loc.left) :
+                    Role==1 ? Lisa.Get(!Loc.left) : Germ.Get(Loc.left);
+                const float Lift=Role==0 ? 0.f : Role==1 ? 8.f+4.f*Bounce : FMath::Abs(Bounce)*4.f;
+                P.Grounded(Layer,Sprite,C-V(0,Lift),Size*.79f,Size*.78f);
+            }
+            else
+            {
+                const FSlateBrush* Sprite=NewCrew.Get(Role,bNew && Age<.7f ? 6 : Loc.frame,Loc.left);
+                if (Sprite) P.Image(Layer,Sprite,C-V(.5f*Size,.94f*Size),V(Size,Size));
+                else P.Grounded(Layer,Germ.Get(Loc.left),C,Size*.65f,Size*.65f);
+            }
+            if (bNew)
+            {
+                const float Alpha=FMath::Clamp(2.8f-Age,0.f,1.f);
+                const V Star=C-V(0,Size+3.f+FMath::Sin(6.f*Age)*2.f);
+                const auto Glint=TownColour(0xFFE132,Alpha);
+                P.Diamond(Layer+1,Star,8.5f,TownColour(0x181B44,Alpha),1.f);
+                P.Rect(Layer+2,Star-V(1.5f,5),V(3,10),Glint);
+                P.Rect(Layer+2,Star-V(5,1.5f),V(10,3),Glint);
+            }
         }
     }
 
     void Labels(const FPaintBoard& P, const DreamTown::Town& T, int32 Selected, bool bRival) const
     {
-        const int32 Plot = InBounds(Hover) ? Hover : Selected;
-        if (InBounds(Plot))
+        const int32 Plot = DreamTown::OpenLot(T,Hover) ? Hover : Selected;
+        if (DreamTown::OpenLot(T,Plot))
         {
             const int32 Kind = T.kind[Plot];
             const FString Name = UTF8_TO_TCHAR(DreamTown::Name(Kind));
@@ -521,54 +734,60 @@ private:
     virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&,
         FSlateWindowElementList& Output, int32 LayerId, const FWidgetStyle&, bool) const override
     {
-        const FPaintBoard Fixed(Geometry, Output, LayerId + 55, FView{});
+        const FPaintBoard Fixed(Geometry, Output, LayerId + 90, FView{});
         const DreamTown::Town* Town = Bind.Read ? Bind.Read() : nullptr;
         if (!Town || !Art.IsValid() || !Art->Backdrop() || !Art->Building(1))
         {
             Fixed.Rect(0, V(0, 0), V(Width, Height), TownColour(0x1C234A));
             Fixed.Text(1, V(80, 270), Town ? TEXT("Run Simpsons Setup to import the neighbourhood artwork.") :
                 TEXT("Opening Springfield..."), 15, TownColour(0xFFFFE1));
-            return LayerId + 56;
+            return LayerId + 91;
         }
-        const FPaintBoard P(Geometry, Output, LayerId, View);
+        const FPaintBoard Landscape(Geometry, Output, LayerId, View);
+        FView GridView=View;
+        GridView.Pan+=ToMap(*Town,V(0,0))*View.Zoom;
+        GridView.Zoom*=GridFit(*Town);
+        const FPaintBoard P(Geometry, Output, LayerId, GridView);
+        const int32 Edge=DreamTown::SideOf(*Town)-1;
         const int32 Selected = Bind.Selection ? Bind.Selection() : -1;
         const bool bRival = Bind.Visiting && Bind.Visiting();
-        Streets(P);
-        if (!bRival && InBounds(Selected))
+        Streets(P,Landscape,*Town);
+        Lawns(Landscape,*Town,bRival);
+        if (!bRival && DreamTown::OpenLot(*Town,Selected))
         {
             const int32 Kind = Town->kind[Selected];
-            const int32 Range = Kind == 1 ? 1 : (Kind == 5 || Kind == 7 || Kind == 9) ? 2 : 0;
+            const int32 Range = Kind == 14 ? 3 : (Kind == 1 || Kind == 12) ? 1 : (Kind == 5 || Kind == 7 || Kind == 9) ? 2 : 0;
             if (Range > 0)
             {
-                const auto Tint = TownColour(Kind == 7 ? 0xFFF285 : 0x79FBE8);
-                for (int32 I = 0; I < Lots; ++I)
+                const auto Tint = TownColour((Kind == 7 || Kind == 12) ? 0xFFF285 : 0x79FBE8);
+                for (int32 I = 0; I < DreamTown::Lots(*Town); ++I)
                     if (I != Selected && DreamTown::Dist(I, Selected) <= Range)
                         P.Outline(5, Centre(I), 59.f, Tint, 2.35f);
                 Fixed.Rect(0, V(12, 488), V(174, 26), TownColour(0x0B102A, .93f));
                 Fixed.Diamond(1, V(27, 501), 8.f, Tint);
-                Fixed.Text(1, V(42, 493), Kind == 7 ? TEXT("Power coverage") : TEXT("Defence coverage"), 10, Tint);
+                Fixed.Text(1, V(42, 493), (Kind == 7 || Kind == 12) ? TEXT("Power coverage") : TEXT("Defence coverage"), 10, Tint);
             }
         }
-        if (Selected != Hover) Highlight(P, Hover, false, bRival);
-        Highlight(P, Selected, true, bRival);
-        for (int32 D = 0; D <= 8; ++D)
+        if (Selected != Hover && DreamTown::OpenLot(*Town,Hover)) Highlight(P, Hover, false, bRival);
+        if (DreamTown::OpenLot(*Town,Selected)) Highlight(P, Selected, true, bRival);
+        for (int32 D = 0; D <= 2*Edge; ++D)
         {
-            for (int32 Col = FMath::Max(0, D - 4); Col <= FMath::Min(4, D); ++Col)
-                Block(P, *Town, (D - Col) * 5 + Col, D, bRival, Selected);
+            for (int32 Col = FMath::Max(0, D - Edge); Col <= FMath::Min(Edge, D); ++Col)
+                Block(P, *Town, DreamTown::Lot(Col,D-Col), D, bRival, Selected);
         }
         Residents(P, *Town);
-        if (InBounds(Selected))
+        if (DreamTown::OpenLot(*Town,Selected))
         {
             const V C = Centre(Selected) + V(0, 27.f + 1.5f * FMath::Sin(Clock * 4.f));
             const auto Dye = TownColour(bRival ? 0xFF7CA7 : 0xFFDC30);
             for (float Side : {-1.f, 1.f})
             {
-                P.Line(49, C + V(9.f * Side, -5), C, TownColour(0x10112C), 6.f);
-                P.Line(50, C + V(9.f * Side, -5), C, Dye, 3.3f);
+                P.Line(82, C + V(9.f * Side, -5), C, TownColour(0x10112C), 6.f);
+                P.Line(83, C + V(9.f * Side, -5), C, Dye, 3.3f);
             }
         }
         Labels(Fixed, *Town, Selected, bRival);
-        return LayerId + 56;
+        return LayerId + 91;
     }
 };
 }

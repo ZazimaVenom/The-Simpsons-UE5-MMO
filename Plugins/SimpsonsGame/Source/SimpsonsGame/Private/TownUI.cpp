@@ -2,7 +2,12 @@
 #include "DreamRaid.h"
 #include "DreamHost.h"
 #include "DreamTown.h"
+#include "FamilySim.h"
 #include "TownMap.h"
+#include "CrewArt.h"
+#include "TodayUI.h"
+#include "QuestUI.h"
+#include "ShopUI.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Engine/Texture2D.h"
 #include "HAL/PlatformTime.h"
@@ -67,7 +72,7 @@ static FWidget Read(FRead Fn, int32 Points, FLinearColor Color, float Wrap = 0.f
         .Text_Lambda([Fn=MoveTemp(Fn)](){ return FText::FromString(Fn()); });
 }
 
-enum EFace : int32 { Yellow, Rose, Blue, Green, Dark, FaceCount };
+enum EFace : int32 { Yellow, Rose, Blue, Green, Dark, Carnival, FaceCount };
 static FButtonStyle Face(FLinearColor Normal, FLinearColor Hover)
 {
     FButtonStyle S;
@@ -113,7 +118,7 @@ static FString Time(int32 Seconds)
 static FString Building(int32 Kind) { return FString(UTF8_TO_TCHAR(DreamTown::Name(Kind))); }
 static FString Role(int32 Type) { return FString(UTF8_TO_TCHAR(DreamTown::CrewName(Type))); }
 static FString Reason(int32 Code) { return FString(UTF8_TO_TCHAR(DreamTown::Message(Code))); }
-static bool OnGrid(int32 Plot) { return Plot>=0 && Plot<25; }
+static bool OnGrid(int32 Plot) { return DreamTown::IsPlot(Plot); }
 
 class STownScreen final : public SCompoundWidget
 {
@@ -126,9 +131,11 @@ public:
         Owner=Controller;
         Faces[Yellow]=Face(Gold,C(0xFFE979));
         Faces[Rose]=Face(Pink,C(0xFFBDD2));
+        Faces[Carnival]=Face(C(0xFFAC72),C(0xFFDBAD));
         Faces[Green]=Face(Mint,C(0xB8FFF3));
         Faces[Blue]=Face(Denim,C(0x465B98));
         Faces[Dark]=Face(Navy,C(0x364478));
+        NewCrew.Load();
         Portraits[0].Load(TEXT("Bart"));
         Portraits[1].Load(TEXT("FairyLisa"));
         Portraits[2].Load(TEXT("Germ"));
@@ -151,9 +158,38 @@ public:
             +SOverlay::Slot()
             [
                 SNew(SBox).IsEnabled(TAttribute<bool>::CreateLambda([this](){
-                    return Owner.IsValid() && !Owner->bConfirmLeave;
+                    return Owner.IsValid() && !Owner->bConfirmLeave && !Owner->bShowToday && !Owner->bShowQuests && !Owner->bShowShop;
+                }))
+                .Visibility(TAttribute<EVisibility>::CreateLambda([this](){
+                    return Owner.IsValid() && (Owner->bShowToday || Owner->bShowQuests || Owner->bShowShop) ? EVisibility::Collapsed : EVisibility::Visible;
                 }))
                 [TownLayout(Map)]
+            ]
+            +SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(TAttribute<EVisibility>::CreateLambda([this](){
+                    return Owner.IsValid() && Owner->bShowToday && !Owner->bShowQuests && !Owner->bShowShop && !Owner->bConfirmLeave ?
+                        EVisibility::Visible : EVisibility::Collapsed;
+                }))
+                [MakeTodayUI(Controller,[this](int32 Destination){OpenStory(Destination);})]
+            ]
+            +SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(TAttribute<EVisibility>::CreateLambda([Weak=Owner](){
+                    const auto* PC=Weak.Get();
+                    return PC && PC->bShowQuests && !PC->bShowShop && !PC->bConfirmLeave ? EVisibility::Visible : EVisibility::Collapsed;
+                }))
+                [MakeQuestUI(Controller,[Weak=Owner](int32 Destination){
+                    if (auto* PC=Weak.Get()) PC->FollowQuest(Destination);
+                })]
+            ]
+            +SOverlay::Slot()
+            [
+                SNew(SBox).Visibility(TAttribute<EVisibility>::CreateLambda([Weak=Owner](){
+                    const auto* PC=Weak.Get();
+                    return PC && PC->bShowShop && !PC->bConfirmLeave ? EVisibility::Visible : EVisibility::Collapsed;
+                }))
+                [MakeShopUI(Controller)]
             ]
             +SOverlay::Slot()
             [
@@ -180,7 +216,37 @@ public:
                         SNew(SHorizontalBox)
                         +SHorizontalBox::Slot().AutoWidth()
                         [
-                            Pad(Ink,FMargin(4),SNew(SBox).WidthOverride(820).HeightOverride(560)[Map])
+                            // Keep the town's aspect ratio and give the story
+                            // strip its own row, clear of clicks at every zoom.
+                            SNew(SBox).WidthOverride(764)
+                            [
+                                SNew(SVerticalBox)
+                                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,4)
+                                [
+                                    SNew(SHorizontalBox)
+                                    +SHorizontalBox::Slot().FillWidth(1)[QuestStrip()]
+                                    +SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
+                                    [
+                                        SNew(SBox).WidthOverride(188)
+                                        [Button(Fit(Read([Weak=Owner](){
+                                            const auto* PC=Weak.Get();
+                                            return FString::Printf(TEXT("Y   AFTER DARK    %d/21"),
+                                                PC ? DreamTown::NightTotal(PC->Town) : 0);
+                                        },12,Ink),HAlign_Center),Rose,40.f,[Weak=Owner](){
+                                            if (auto* PC=Weak.Get()) PC->OpenNight();
+                                        })]
+                                    ]
+                                    +SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
+                                    [
+                                        SNew(SBox).WidthOverride(112)
+                                        [Action(TEXT("B   SHOP"),Carnival,40.f,[Weak=Owner](){
+                                            if (auto* PC=Weak.Get()) PC->ShowTownShop(true);
+                                        },true,13)]
+                                    ]
+                                ]
+                                +SVerticalBox::Slot().FillHeight(1)
+                                [Pad(Ink,FMargin(4),SNew(SBox).WidthOverride(756).HeightOverride(516)[Map])]
+                            ]
                         ]
                         +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)
                         [
@@ -205,9 +271,10 @@ public:
             LastNotice=PC->TownNotice;
             if (!LastNotice.IsEmpty()) Tip(LastNotice,7.0);
         }
-        if (PC->bTownReady && (PC->RivalId!=ShownOwner || !bWasReady || !OnGrid(PC->SelectedPlot)))
+        const bool bSelectionOpen=DreamTown::OpenLot(PC->RivalId ? PC->RivalTown : PC->Town,PC->SelectedPlot);
+        if (PC->bTownReady && (PC->RivalId!=ShownOwner || !bWasReady || !bSelectionOpen))
         {
-            const bool Entering=!bWasReady || (!OnGrid(PC->SelectedPlot) && ShownOwner==PC->RivalId);
+            const bool Entering=!bWasReady || (!bSelectionOpen && ShownOwner==PC->RivalId);
             ShownOwner=PC->RivalId;
             if (ShownOwner) Page=Rivals;
             else if (bStartedRaid)
@@ -224,10 +291,63 @@ public:
             if (!OnGrid(PC->SelectedPlot)) PC->SelectedPlot=DreamTown::HQ(PC->Town);
             ResetEdits();
         }
+        // Only react to permits earned since this town was first displayed.
+        // A login with old records must never change the selected lot.
+        if (PC->bTownReady && !PC->RivalId && !PC->bShowFamily && !Locked(*PC))
+        {
+            int32 Latest=9;
+            for (int32 I=10; I<=DreamTown::Kinds; ++I)
+                if (DreamTown::Permitted(PC->Town,I)) Latest=I;
+            if (LastPermit>=9 && Latest>LastPermit && !DreamTown::Count(PC->Town,Latest))
+            {
+                Plan(Latest);
+                if (FreeLot(PC->Town)>=0)
+                    Tip(FString(TEXT("Unlocked "))+Building(Latest)+TEXT(". Pick a vacant lot to build it."),8.0);
+                else
+                    Tip(FString(TEXT("Unlocked "))+Building(Latest)+TEXT(". Free a lot to build it."),8.0);
+            }
+            LastPermit=Latest;
+        }
         if (PC->bOpenRivals && PC->bTownReady && !PC->RivalId)
         {
             PC->bOpenRivals=false;
             SetPage(Rivals);
+        }
+        if (PC->bTownReady)
+        {
+            if (PC->QuestPendingAction>0 && DreamTown::StoryActive(PC->Town))
+            {
+                const auto& Mission=DreamTown::QuestFor(PC->Town);
+                if (Mission.destination==3 && DreamTown::IsRole(Mission.arg)) Trainee=Mission.arg;
+            }
+            UpdateStory(*PC);
+            if (!PC->bShowCrewGuide && DreamTown::IsRole(PC->CrewRequest))
+            {
+                Trainee=PC->CrewRequest;
+                PC->CrewRequest=-1;
+                PendingRetire=-1;
+                SetPage(Crew);
+            }
+            if (PendingRetire>=0 && (PendingRetire!=Trainee || Page!=Crew || PC->bShowCrewGuide ||
+                PC->bShowShop || PC->bShowToday || PC->bShowQuests || PC->bConfirmLeave || Locked(*PC) ||
+                PC->Town.crew[Trainee]!=RetireCount || DreamTown::Total(PC->Town)<=1))
+            {
+                PendingRetire=-1;
+                bDirty=true;
+            }
+            if (bWasReady && LastExpansion>=0 && PC->Town.expansion>LastExpansion && !PC->RivalId)
+            {
+                PC->SelectedPlot=(DreamTown::Side+LastExpansion)*(DreamTown::Side+LastExpansion);
+                SetPage(Lots);
+                Tip(FString::Printf(TEXT("%d lots now open. Select a new plot to build."),DreamTown::Lots(PC->Town)),6.0);
+            }
+            LastExpansion=PC->Town.expansion;
+            for (int32 Id=0; Id<DreamTown::Roles; ++Id)
+            {
+                if (bWasReady && !PC->RivalId && PC->Town.crew[Id]>LastReady[Id])
+                    Tip(FString::Printf(TEXT("Training complete!   %s    /    %d ready"),*Role(Id),PC->Town.crew[Id]),4.5);
+                LastReady[Id]=PC->Town.crew[Id];
+            }
         }
         if (bDirty || Revision!=PC->TownRevision || bWasReady!=PC->bTownReady)
         {
@@ -245,8 +365,15 @@ private:
     TWeakObjectPtr<ADreamController> Owner;
     TSharedPtr<SBox> Sidebar;
     FIcon Portraits[3],Emblem,Homework;
+    FSpringfieldCrewArt NewCrew;
+    int32 Trainee=0, PendingRetire=-1, RetireCount=0;
+    int32 LastReady[DreamTown::Roles]{};
+    int32 LastExpansion=-1;
     FButtonStyle Faces[FaceCount];
     EPage Page=Lots;
+    int32 LastPermit=-1, LastStoryStep=-1;
+    FString StoryReward;
+    double RewardUntil=0;
     int32 Kind=2, MoveFrom=-1, ShownOwner=-1, Revision=-1;
     bool bStartedRaid=false, bSell=false, bDirty=true, bWasReady=false, bArtworkReady=false;
     FString LocalTip,LastNotice;
@@ -257,7 +384,7 @@ private:
     bool ContentsChanged(const ADreamController& PC)
     {
         TArray<int32> Values;
-        Values.Reserve(160);
+        Values.Reserve(DreamTown::FieldCount*(PC.RivalId ? 2 : 1)+8);
         const auto Add=[&Values](int Value){Values.Add(Value);};
         Add(PC.SelectedPlot); Add(PC.RivalId); Add(PC.TownStake); Add(PC.bTownRaids?1:0);
         if (Page==Rivals && !PC.RivalId)
@@ -278,7 +405,7 @@ private:
         auto Local=PC.Town;
         Local.box=Local.bank=Local.clock=Local.shield=0;
         Local.cooldown=Page==Rivals && Local.cooldown>0 ? 1 : 0;
-        if (Page!=Crew) for (int& Timer:Local.training) Timer=Timer>0 ? 1 : 0;
+        for (int& Timer:Local.training) Timer=Timer>0 ? 1 : 0;
         DreamTown::Fields(Local,Add);
         if (PC.RivalId)
         {
@@ -300,6 +427,7 @@ private:
     {
         constexpr int32 Order[25]={12,11,13,7,17,6,8,16,18,10,14,2,22,1,3,5,9,15,19,21,23,0,4,20,24};
         for (int32 N:Order) if (!Town.kind[N]) return N;
+        for (int32 N=DreamTown::Plots;N<DreamTown::Lots(Town);++N) if (!Town.kind[N]) return N;
         return -1;
     }
     void Tip(const FString& Text,double Seconds=4.0)
@@ -322,7 +450,7 @@ private:
     void SelectPlot(int32 Plot)
     {
         auto* PC=Owner.Get();
-        if (!bArtworkReady || !PC || !PC->bTownReady || Locked(*PC) || !OnGrid(Plot)) return;
+        if (!bArtworkReady || !PC || !PC->bTownReady || Locked(*PC) || !DreamTown::OpenLot(PC->RivalId ? PC->RivalTown : PC->Town,Plot)) return;
         if (PC->RivalId)
         {
             if (!PC->RivalTown.kind[Plot]) { Tip(TEXT("Choose a building in the rival town.")); return; }
@@ -346,7 +474,12 @@ private:
         auto* PC=Owner.Get();
         if (!PC || PC->RivalId) return;
         const int32 Plot=FreeLot(PC->Town);
-        if (Plot<0) { Tip(TEXT("All lots are occupied. Sell a building to free one.")); return; }
+        if (Plot<0)
+        {
+            Tip(PC->Town.expansion<DreamTown::MaxExpansion ? TEXT("Town full. Open B   SHOP to buy more land.")
+                : TEXT("All 64 lots are occupied. Sell a building to free one."));
+            return;
+        }
         ResetEdits(); Kind=NewKind; Page=Lots; PC->SelectedPlot=Plot;
     }
     void Do(int32 Op,int32 Plot,int32 Arg)
@@ -450,6 +583,26 @@ private:
                 if (Owner.IsValid() && !Owner->bTravelPending) Owner->OpenPlanet();
             });
     }
+    FWidget MidwayButton()
+    {
+        return Button(SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[Fit(Caption(TEXT("K   KRUSTYLAND"),13,Ink),HAlign_Center)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
+            [Fit(Read([this](){
+                return FString::Printf(TEXT("%d tickets"),Owner.IsValid() ? Owner->Town.tickets : 0);
+            },11,Ink),HAlign_Center)],
+            Carnival,64,[this](){ if (Owner.IsValid()) Owner->OpenMidway(); });
+    }
+    FWidget RoadTripButton()
+    {
+        return Button(SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[Fit(Caption(TEXT("F   ROAD TRIP"),13,Ink),HAlign_Center)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
+            [Fit(Read([this](){
+                return FString::Printf(TEXT("%d / 30 stars"),Owner.IsValid() ? DreamTown::FamilyTotal(Owner->Town) : 0);
+            },11,Ink),HAlign_Center)],
+            Green,64,[this](){ if (Owner.IsValid()) Owner->OpenFamily(); });
+    }
     FWidget StandingsButton()
     {
         return Button(SNew(SVerticalBox)
@@ -505,14 +658,18 @@ private:
                 },Paper)
             ]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6,0,6,0)
-            [SNew(SBox).WidthOverride(150)[PlanetButton()]]
+            [SNew(SBox).WidthOverride(119)[PlanetButton()]]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
-            [SNew(SBox).WidthOverride(170)[MapButton()]]
+            [SNew(SBox).WidthOverride(130)[MidwayButton()]]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
-            [SNew(SBox).WidthOverride(148)[StandingsButton()]]
+            [SNew(SBox).WidthOverride(123)[RoadTripButton()]]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
+            [SNew(SBox).WidthOverride(118)[MapButton()]]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
+            [SNew(SBox).WidthOverride(110)[StandingsButton()]]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
-                SNew(SBox).WidthOverride(96)[Action(TEXT("LEAVE"),Blue,64,[this](){
+                SNew(SBox).WidthOverride(78)[Action(TEXT("LEAVE"),Blue,64,[this](){
                     if (Owner.IsValid()) Owner->bConfirmLeave=true;
                 },true,12)]
             ];
@@ -528,14 +685,168 @@ private:
         if (OnGrid(MoveFrom)) return TEXT("Select a vacant lot on the map, or click the same building to cancel.");
         if (PC->RivalId) return TEXT("Inspect the buildings, then start an invasion to deploy your crew.");
         if (Page==Rivals) return TEXT("Visit a neighbour to scout their town and plan your invasion.");
-        if (Page==Crew) return TEXT("Each crew type trains separately. New recruits join when their timer ends.");
+        if (Page==Crew) return TEXT("Pick a portrait to train. New recruits walk out into town.");
+        if (Page==Lots && FreeLot(PC->Town)<0 && PC->Town.expansion<DreamTown::MaxExpansion)
+            return TEXT("All lots occupied. Open B   SHOP to buy more land.");
         return FString::Printf(TEXT("Next payout in %ds     +%s    +%d donuts       |       Town shield    %s"),
             DreamTown::Payday-PC->Town.clock,*Money(DreamTown::Income(PC->Town)),DreamTown::Treats(PC->Town),
             PC->Town.shield>0 ? *Time(PC->Town.shield) : TEXT("Off"));
     }
+    void OpenStory(int32 Destination)
+    {
+        auto* PC=Owner.Get();
+        if (!PC || PC->Panel!=5 || !PC->bTownReady || PC->bTravelPending || PC->bConfirmLeave ||
+            PC->bShowRaid || PC->bShowPlanet || PC->bShowMidway || PC->bShowFamily) return;
+        switch (Destination)
+        {
+            case 1: SetPage(Crew); break;
+            case 2: PC->TogglePanel(1); break;
+            case 3: PC->OpenMidway(); break;
+            case 4: SetPage(Rivals); break;
+            case 5: PC->OpenPlanet(); break;
+            default: SetPage(Lots); break;
+        }
+    }
+    void UpdateStory(ADreamController& PC)
+    {
+        const int32 Step=PC.Town.questStep;
+        if (LastStoryStep>=0 && Step>LastStoryStep)
+        {
+            if (PC.bShowQuests) PC.QuestSelection=FMath::Min(Step,DreamTown::QuestCount);
+            // Long-time players may already own several required landmarks.
+            // Sum only the missions newly settled in this session.
+            const int32 First=FMath::Max(1,LastStoryStep);
+            if (Step>First)
+            {
+                int32 Cash=0, Tickets=0;
+                for (int32 I=First; I<Step; ++I)
+                {
+                    const auto& Completed=DreamTown::Quest(I);
+                    Cash+=Completed.cash;
+                    Tickets+=Completed.tickets;
+                }
+                const FString Award=Step==First+1 ? FString(UTF8_TO_TCHAR(DreamTown::Quest(First).title))+TEXT(" complete!")
+                    : FString::Printf(TEXT("%d missions complete!"),Step-First);
+                StoryReward=FString::Printf(TEXT("%s    +%s    +%d tickets"),*Award,*Money(Cash),Tickets);
+                RewardUntil=FPlatformTime::Seconds()+6.0;
+                PC.MenuSound(true);
+            }
+        }
+        LastStoryStep=Step;
+        if (PC.QuestPendingAction<0 || PC.RivalId) return;
+        const int32 Requested=PC.QuestPendingAction;
+        PC.QuestPendingAction=-1;
+        if (Requested!=Step || Step<1 || Step>DreamTown::QuestCount || PC.bShowQuests || PC.bShowShop || PC.bShowToday ||
+            PC.bTravelPending || PC.bConfirmLeave || PC.bShowRaid || PC.bShowPlanet || PC.bShowMidway || PC.bShowFamily) return;
+        const auto& Mission=DreamTown::QuestFor(PC.Town);
+        if (Locked(PC) && Mission.destination!=8) return;
+        switch (Mission.destination)
+        {
+            case 1:
+                SetPage(Lots);
+                if (PC.Town.bank || PC.Town.box) Tip(TEXT("Choose COLLECT at the bottom right to take your payout."),7.0);
+                else Tip(TEXT("Wait for your next payout, then choose COLLECT at the bottom right."),5.0);
+                break;
+            case 2:
+            {
+                const int32 Type=Mission.arg>=2 && Mission.arg<=DreamTown::Kinds ? Mission.arg : 2;
+                for (int32 Plot=0; Plot<DreamTown::Lots(PC.Town); ++Plot)
+                {
+                    if (PC.Town.kind[Plot]!=Type) continue;
+                    ResetEdits(); SelectPlot(Plot); return;
+                }
+                SetPage(Lots); Plan(Type);
+                break;
+            }
+            case 3:
+                SetPage(Crew);
+                if (DreamTown::IsRole(Mission.arg)) Tip(FString(TEXT("Choose Train under "))+Role(Mission.arg)+TEXT("."),6.0);
+                break;
+            case 7:
+                ResetEdits();
+                SelectPlot(DreamTown::HQ(PC.Town));
+                break;
+            case 8: SetPage(Rivals); break;
+            default: break;
+        }
+    }
+    FString StoryHeadline() const
+    {
+        const auto* PC=Owner.Get();
+        if (!PC || !PC->bTownReady) return TEXT("SPRINGFIELD STORIES");
+        if (FPlatformTime::Seconds()<RewardUntil) return StoryReward;
+        const int32 Step=PC->Town.questStep;
+        if (!Step) return TEXT("SPRINGFIELD STORIES     /     A new mystery");
+        if (Step>DreamTown::QuestCount) return TEXT("SPRINGFIELD STORIES     /     Case closed!");
+        const auto& Mission=DreamTown::QuestFor(PC->Town);
+        return FString::Printf(TEXT("%02d    %s    /    %s"),Step,UTF8_TO_TCHAR(Mission.title),UTF8_TO_TCHAR(Mission.speaker));
+    }
+    FString StoryObjective() const
+    {
+        const auto* PC=Owner.Get();
+        if (!PC || !PC->bTownReady) return TEXT("Waiting for your town...");
+        if (!PC->Town.questStep) return TEXT("Help the Simpsons find the missing statue. Press Q to begin.");
+        if (PC->Town.questStep>DreamTown::QuestCount) return TEXT("The founder is back! Open the journal to revisit your adventures.");
+        const auto& Mission=DreamTown::QuestFor(PC->Town);
+        if (Mission.destination==1 && !PC->Town.bank && !PC->Town.box)
+            return FString::Printf(TEXT("%s   Next payout in %ds."),UTF8_TO_TCHAR(Mission.objective),
+                DreamTown::Payday-PC->Town.clock);
+        return FString(UTF8_TO_TCHAR(Mission.objective));
+    }
+    FString StoryProgress() const
+    {
+        const auto* PC=Owner.Get();
+        if (!PC || !PC->bTownReady || !PC->Town.questStep) return TEXT("START");
+        if (PC->Town.questStep>DreamTown::QuestCount)
+            return FString::Printf(TEXT("%d / %d"),DreamTown::QuestCount,DreamTown::QuestCount);
+        const auto& Mission=DreamTown::QuestFor(PC->Town);
+        return FString::Printf(TEXT("%d / %d"),DreamTown::QuestDoneUnits(PC->Town),Mission.goal);
+    }
+    FWidget QuestStrip()
+    {
+        return Button(SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(SBox).WidthOverride(94).HeightOverride(28)
+                [Pad(Pink,FMargin(6,0),Fit(Caption(TEXT("Q   STORY"),12,Ink),HAlign_Center))]
+            ]
+            +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12,0)
+            [
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Fit(Read([this](){return StoryHeadline();},11,Gold))]
+                +SVerticalBox::Slot().AutoHeight()[Fit(Read([this](){return StoryObjective();},11,Paper))]
+            ]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(SBox).WidthOverride(72)[Fit(Read([this](){return StoryProgress();},12,Mint),HAlign_Center)]
+            ],
+            Blue,40.f,[Weak=Owner](){
+                if (auto* PC=Weak.Get()) PC->ShowQuestJournal(true);
+            });
+    }
+    FWidget NewsButton()
+    {
+        return SNew(SBox).WidthOverride(201).Padding(0,0,8,0)
+            .IsEnabled(TAttribute<bool>::CreateLambda([Weak=Owner](){
+                const auto* PC=Weak.Get();
+                return PC && PC->bTownReady && !PC->bTravelPending;
+            }))
+            [
+                Button(Fit(Read([Weak=Owner](){
+                    const auto* PC=Weak.Get();
+                    if (!PC || !PC->Town.todayDay) return FString(TEXT("N    CHANNEL 6"));
+                    return FString::Printf(TEXT("N   CHANNEL 6    %d/3"),DreamTown::TodayCompleted(PC->Town));
+                },12,Ink),HAlign_Center),Yellow,44,[Weak=Owner](){
+                    auto* PC=Weak.Get();
+                    if (PC && PC->Panel==5 && PC->bTownReady && !PC->bTravelPending && !PC->bConfirmLeave &&
+                        !PC->bShowRaid && !PC->bShowPlanet && !PC->bShowMidway && !PC->bShowFamily) PC->bShowToday=true;
+                })
+            ];
+    }
     FWidget Footer()
     {
         return SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth()[NewsButton()]
             +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,10,0)
             [
                 Pad(Board,FMargin(14,3),Fit(Read([this](){return FooterText();},13,Paper)))
@@ -620,32 +931,50 @@ private:
         if (PC.RivalId) return Caption(TEXT("Heading home..."),14,Mint);
         if (Page==Crew) return Training(PC.Town);
         const int32 Plot=PC.SelectedPlot;
-        if (!OnGrid(Plot)) return Caption(TEXT("Choose a lot on the map."),14,Mint);
+        if (!DreamTown::OpenLot(PC.Town,Plot)) return Caption(TEXT("Choose a lot on the map."),14,Mint);
         return PC.Town.kind[Plot] ? Property(PC.Town,Plot) : Catalogue(PC.Town,Plot);
     }
 
+    static FString BuildingBenefit(const DreamTown::Town& Town,int32 Type)
+    {
+        FString Info(UTF8_TO_TCHAR(DreamTown::Perk(Type)));
+        if (DreamTown::Encore(Town,Type)) Info+=TEXT(" Encore bonus +$6 per level.");
+        return Info;
+    }
     FWidget Catalogue(const DreamTown::Town& Town,int32 Plot)
     {
         auto Rows=SNew(SVerticalBox);
-        for (int32 I=2; I<=9; ++I)
+        const bool bTrip=Kind>=10;
+        int32 Earned=0;
+        for (int32 I=10; I<=DreamTown::Kinds; ++I) if (DreamTown::Permitted(Town,I)) ++Earned;
+        for (int32 I=bTrip ? 10 : 2; I<=(bTrip ? DreamTown::Kinds : 9); ++I)
         {
             const bool Selected=Kind==I;
             const int32 Cost=DreamTown::Cost(I);
-            const auto Txt=Selected?Ink:Paper;
+            const bool bOpen=DreamTown::Permitted(Town,I);
+            const bool bBuilt=bTrip && DreamTown::Count(Town,I)>0;
+            const auto Txt=Selected?Ink:bOpen?Paper:Chalk;
+            const FString Price=!bOpen ? FString::Printf(TEXT("WIN %02d"),DreamTown::PermitRoute(I)+1) :
+                bBuilt ? FString(TEXT("IN TOWN")) : Money(Cost);
             Rows->AddSlot().AutoHeight()
             [
                 Button(SNew(SHorizontalBox)
-                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakeTownBuildingIcon(I,35)]
+                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakeTownBuildingIcon(I,bTrip?39.f:32.f)]
                     +SHorizontalBox::Slot().FillWidth(1).Padding(8,0)[Fit(Caption(Building(I),12,Txt))]
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                    [Caption(Money(Cost),12,Selected?Ink:Town.cash>=Cost?Mint:Pink)],
-                    Selected?Green:Dark,41,[this,I](){Kind=I; bDirty=true;})
+                    [Caption(Price,11,Selected?Ink:!bOpen?Gold:bBuilt || Town.cash>=Cost?Mint:Pink)],
+                    Selected?Green:Dark,bTrip?47.f:37.f,[this,I](){Kind=I; bDirty=true;})
             ];
         }
         const int32 SelectedKind=Kind;
         const int32 Cost=DreamTown::Cost(Kind);
-        const bool CanBuy=Town.cash>=Cost;
-        const FString Command=CanBuy ? FString::Printf(TEXT("BUILD    %s"),*Money(Cost))
+        const bool bOpen=DreamTown::Permitted(Town,Kind);
+        const bool bBuilt=bTrip && DreamTown::Count(Town,Kind)>0;
+        const bool CanBuy=bOpen && !bBuilt && Town.cash>=Cost;
+        int32 NextStop=0;
+        while (DreamTown::FamilyUnlocked(Town,NextStop+1)) ++NextStop;
+        const FString Command=!bOpen ? FString(TEXT("F   PLAY  "))+UTF8_TO_TCHAR(FamilySim::Name(NextStop)) :
+            bBuilt ? FString(TEXT("ALREADY IN TOWN")) : CanBuy ? FString::Printf(TEXT("BUILD    %s"),*Money(Cost))
                                     : FString::Printf(TEXT("NEED %s MORE"),*Money(Cost-Town.cash));
         return SNew(SVerticalBox)
             +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)
@@ -653,16 +982,27 @@ private:
                 SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().FillWidth(1)[Caption(TEXT("Choose a building"),15,Paper)]
                 +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                [Caption(FString::Printf(TEXT("LOT %02d"),Plot+1),12,Mint)]
+                [Caption(FString::Printf(TEXT("LOT %02d / %d"),Plot+1,DreamTown::Lots(Town)),12,Mint)]
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,4)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,3,0)
+                [Action(TEXT("SPRINGFIELD"),bTrip?Blue:Yellow,32,[this](){Kind=2; bDirty=true;},true,11)]
+                +SHorizontalBox::Slot().FillWidth(1.12f)
+                [Action(FString::Printf(TEXT("ROAD TRIP   %d/6"),Earned),bTrip?Yellow:Blue,32,[this](){Kind=10; bDirty=true;},true,11)]
             ]
             +SVerticalBox::Slot().AutoHeight()[Rows]
             +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,6)
             [
                 SNew(SBox).HeightOverride(44)
-                [Fit(Caption(FString(UTF8_TO_TCHAR(DreamTown::Perk(Kind))),12,Chalk,352))]
+                [Fit(Caption(BuildingBenefit(Town,Kind),12,Chalk,352))]
             ]
             +SVerticalBox::Slot().AutoHeight()
-            [Action(Command,Yellow,50,[this,Plot,SelectedKind](){Do(1,Plot,SelectedKind);},CanBuy,15)];
+            [Action(Command,bOpen?Yellow:Green,46,[this,Plot,SelectedKind,bOpen](){
+                if (!bOpen) { if (Owner.IsValid()) Owner->OpenFamily(); return; }
+                Do(1,Plot,SelectedKind);
+            },CanBuy || !bOpen,14)];
     }
 
     FWidget Property(const DreamTown::Town& Town,int32 Plot)
@@ -690,7 +1030,7 @@ private:
                 ]
             ]
             +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,12)
-            [Caption(FString(UTF8_TO_TCHAR(DreamTown::Perk(Type))),12,Chalk,350)]
+            [Caption(BuildingBenefit(Town,Type),12,Chalk,350)]
             +SVerticalBox::Slot().AutoHeight()
             [
                 Pad(Navy,FMargin(12,10),
@@ -737,62 +1077,191 @@ private:
         ];
         if (SellError && Type!=1)
             Menu->AddSlot().AutoHeight().Padding(0,4,0,0)[Caption(Reason(SellError),11,Pink,352)];
+        const bool bCanExpand=FreeLot(Town)<0 && Town.expansion<DreamTown::MaxExpansion;
         Menu->AddSlot().AutoHeight().Padding(0,12,0,0)
-        [Action(TEXT("FIND A VACANT LOT"),Dark,40,[this](){Plan(Kind);},FreeLot(Town)>=0)];
+        [Action(bCanExpand ? TEXT("B   SHOP    /    EXPAND TOWN") : TEXT("FIND A VACANT LOT"),
+            bCanExpand ? Green : Dark,40,[this,bCanExpand](){
+                if (bCanExpand) { if (Owner.IsValid()) Owner->ShowTownShop(true); }
+                else Plan(Kind);
+            },bCanExpand || FreeLot(Town)>=0)];
         return Menu;
     }
 
+    FWidget CrewPortrait(int32 Id,float Size,int32 Frame=0) const
+    {
+        if (!DreamTown::IsRole(Id)) return SNullWidget::NullWidget;
+        if (Id<3) return Portraits[Id].Show(Size,Size);
+        const auto* Image=NewCrew.Get(Id,Frame);
+        if (!Image) return Portraits[2].Show(Size,Size);
+        return SNew(SBox).WidthOverride(Size).HeightOverride(Size)
+            [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SNew(SImage).Image(Image)]];
+    }
+    FWidget RosterRow(const DreamTown::Town& Town,int32 First,bool bTraining)
+    {
+        const auto Row=SNew(SHorizontalBox);
+        for (int32 Id=First;Id<First+5;++Id)
+        {
+            const bool bChosen=bTraining && Id==Trainee;
+            const bool bStudying=bTraining && Town.training[Id]>0;
+            const bool bMissing=bTraining && !DreamTown::Grade(Town,DreamTown::Required(Id));
+            const auto Tone=bChosen ? Ink : Town.crew[Id]>0 ? Paper : Chalk;
+            const FString Count=FString::Printf(TEXT("%d ready"),Town.crew[Id]);
+            const auto Content=SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [CrewPortrait(Id,bTraining ? 41.f : 30.f,bChosen ? 6 : 0)]
+                +SVerticalBox::Slot().AutoHeight()
+                [Fit(Caption(Role(Id),10,Tone),HAlign_Center)]
+                +SVerticalBox::Slot().AutoHeight()
+                [Fit(Read([Weak=Owner,Id,bStudying,bMissing,Count](){
+                    const auto* PC=Weak.Get();
+                    if (PC && bStudying) return Time(PC->Town.training[Id]);
+                    if (PC && bMissing && !PC->Town.crew[Id]) return FString(TEXT("Build"));
+                    return Count;
+                },9,bChosen ? Ink : bStudying ? Gold : bMissing && !Town.crew[Id] ? Pink : Mint),HAlign_Center)];
+            if (!bTraining)
+            {
+                Row->AddSlot().FillWidth(1).Padding(0,0,Id==First+4?0.f:3.f,0)
+                [Pad(Navy,FMargin(3,2),Content)];
+                continue;
+            }
+            Row->AddSlot().FillWidth(1).Padding(0,0,Id==First+4?0.f:3.f,0)
+            [Button(Content,bChosen ? Yellow : bStudying ? Blue : Dark,79,[this,Id](){
+                Trainee=Id;
+                PendingRetire=-1;
+                bDirty=true;
+            })];
+        }
+        return Row;
+    }
     FWidget Training(const DreamTown::Town& Town)
     {
+        static_assert(DreamTown::Roles==10);
+        const int32 Id=Trainee;
+        const int32 Ready=DreamTown::Total(Town), Reserved=DreamTown::Reserved(Town);
+        const int32 Capacity=DreamTown::Capacity(Town), Types=DreamTown::CrewDiversity(Town);
+        const int32 Need=DreamTown::Required(Id);
+        const int32 Count=Town.crew[Id];
+        const bool bFull=Reserved>=Capacity;
+        const bool bRetiring=PendingRetire==Id && Count==RetireCount && Count>0 && Ready>1;
+        auto Sample=Town;
+        const int32 Error=DreamTown::Act(Sample,5,0,Id);
+        const int32 Donuts=DreamTown::TrainDonuts(Id);
+        const FString Fee=FString::Printf(TEXT("%s    /    %d %s    /    %ds"),*Money(DreamTown::TrainCost(Id)),
+            Donuts,Donuts==1 ? TEXT("donut"):TEXT("donuts"),DreamTown::TrainTime(Town,Id));
         const auto Rows=SNew(SVerticalBox);
-        const int32 InTraining=DreamTown::Reserved(Town)-DreamTown::Total(Town);
-        Rows->AddSlot().AutoHeight().Padding(0,0,0,8)
+        Rows->AddSlot().AutoHeight().Padding(0,0,0,5)
         [
             SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().FillWidth(1)[Caption(TEXT("Training club"),16,Paper)]
-            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-            [Caption(FString::Printf(TEXT("%d IN CLASS"),InTraining),11,Mint)]
-        ];
-        for (int32 RoleId=0; RoleId<3; ++RoleId)
-        {
-            DreamTown::Town Sample=Town;
-            const int32 Error=DreamTown::Act(Sample,5,0,RoleId);
-            const int32 Need=DreamTown::Required(RoleId);
-            FString Command;
-            if (Error==DreamTown::NeedBuilding) Command=FString(TEXT("Build "))+Building(Need);
-            else if (Error==DreamTown::Busy) Command=FString(TEXT("In class    "))+Time(Town.training[RoleId]);
-            else if (Error==DreamTown::FullCrew) Command=TEXT("Housing full");
-            else if (Error==DreamTown::NotEnoughCash) Command=TEXT("Collect more cash");
-            else if (Error==DreamTown::NeedDonuts) Command=TEXT("Collect more donuts");
-            else Command=FString::Printf(TEXT("Train    %s   /   %d donuts   /   %ds"),
-                *Money(DreamTown::TrainCost(RoleId)),DreamTown::TrainDonuts(RoleId),DreamTown::TrainTime(Town,RoleId));
-            Rows->AddSlot().AutoHeight().Padding(0,0,0,7)
+            +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+            [Fit(Caption(FString::Printf(TEXT("%d ready    %d in class    %d/%d beds"),Ready,Reserved-Ready,Reserved,Capacity),12,Paper))]
+            +SHorizontalBox::Slot().AutoWidth().Padding(6,0,0,0)
             [
-                Pad(Navy,FMargin(10,8),
+                SNew(SBox).WidthOverride(136)
+                [Action(TEXT("C   CREW GUIDE"),Green,34,[this,Id](){
+                    if (auto* PC=Owner.Get()) { PC->CrewPage=Id; PC->ShowCrewGuide(true); }
+                },true,11)]
+            ]
+        ];
+        Rows->AddSlot().AutoHeight().Padding(0,0,0,2)[RosterRow(Town,0,true)];
+        Rows->AddSlot().AutoHeight().Padding(0,0,0,5)[RosterRow(Town,5,true)];
+        Rows->AddSlot().AutoHeight().Padding(0,0,0,5)
+        [
+            Pad(Navy,FMargin(9,6),
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[CrewPortrait(Id,86,5)]
+                +SHorizontalBox::Slot().FillWidth(1).Padding(8,0,0,0)
+                [
                     SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(SHorizontalBox)
-                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Portraits[RoleId].Show(45,55)]
-                        +SHorizontalBox::Slot().FillWidth(1).Padding(10,0,0,0)
-                        [
-                            SNew(SVerticalBox)
-                            +SVerticalBox::Slot().AutoHeight()
-                            [Caption(FString::Printf(TEXT("%s     %d ready"),*Role(RoleId),Town.crew[RoleId]),13,Gold)]
-                            +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
-                            [Caption(FString(UTF8_TO_TCHAR(DreamTown::Specialty(RoleId))),11,Chalk,263)]
-                        ]
-                    ]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)
-                    [Action(Command,Error==DreamTown::NeedBuilding?Green:Yellow,38,[this,Error,RoleId,Need](){
-                        if (Error==DreamTown::NeedBuilding) Plan(Need);
-                        else Do(5,0,RoleId);
-                    },!Error || Error==DreamTown::NeedBuilding,12)])
+                    [Fit(Caption(Role(Id)+TEXT("   /   ")+UTF8_TO_TCHAR(DreamTown::AbilityName(Id)),13,Gold))]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,3,0,3)
+                    [SNew(SBox).HeightOverride(38)[Fit(Caption(UTF8_TO_TCHAR(DreamTown::Specialty(Id)),11,Paper,280.f))]]
+                    +SVerticalBox::Slot().AutoHeight()
+                    [Fit(Caption(Building(Need),10,Chalk))]
+                    +SVerticalBox::Slot().AutoHeight()
+                    [Fit(Caption(Fee,10,Mint))]
+                ])
+        ];
+        if (bRetiring)
+        {
+            const int32 Lost=DreamTown::CrewBonus(Town)-DreamTown::CrewBonusFor(Types-(Count==1?1:0));
+            const FString Warning=Lost ? FString::Printf(TEXT("No refund. Payout drops by %s."),*Money(Lost)) :
+                FString(TEXT("No refund. Frees one bed."));
+            Rows->AddSlot().AutoHeight().Padding(0,0,0,4)
+            [Fit(Caption(FString::Printf(TEXT("Retire one from %s?   %s"),*Role(Id),*Warning),11,Pink))];
+            Rows->AddSlot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,5,0)
+                [Action(TEXT("KEEP CREW"),Green,40,[this](){PendingRetire=-1;bDirty=true;},true,11)]
+                +SHorizontalBox::Slot().FillWidth(1)
+                [Action(TEXT("RETIRE ONE"),Rose,40,[this,Id,Count](){
+                    const auto* PC=Owner.Get();
+                    if (PC && PendingRetire==Id && Trainee==Id && PC->Town.crew[Id]==Count && Page==Crew)
+                        Do(DreamTown::RetireOp,Count,Id);
+                    PendingRetire=-1;bDirty=true;
+                },true,11)]
             ];
         }
-        if (DreamTown::Reserved(Town)>=DreamTown::Capacity(Town))
-            Rows->AddSlot().AutoHeight()[Action(TEXT("ADD HOUSING   •   BUILD A TREEHOUSE"),Green,41,[this](){Plan(5);},true,11)];
-        else Rows->AddSlot().AutoHeight()[Action(TEXT("SCOUT A RIVAL TOWN"),Rose,41,[this](){SetPage(Rivals);})];
+        else
+        {
+            const bool bVenue=Error==DreamTown::NeedBuilding;
+            const bool bAtCap=Error==DreamTown::FullCrew && Capacity>=DreamTown::CrewLimit;
+            const bool bHousing=Error==DreamTown::FullCrew && !bAtCap;
+            const FString ActionName=bVenue ? FString(TEXT("BUILD   "))+Building(Need) :
+                bAtCap ? FString(TEXT("CREW LIMIT    /    RETIRE TO MAKE ROOM")) :
+                bHousing ? FString(TEXT("ADD HOUSING")) :
+                Error==DreamTown::NotEnoughCash ? FString(TEXT("COLLECT MORE CASH")) :
+                Error==DreamTown::NeedDonuts ? FString(TEXT("COLLECT MORE DONUTS")) :
+                FString(TEXT("TRAIN    "))+Role(Id);
+            Rows->AddSlot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,5,0)
+                [
+                    Button(Fit(Read([Weak=Owner,Id,ActionName,Error](){
+                        const auto* PC=Weak.Get();
+                        if (PC && Error==DreamTown::Busy)
+                            return FString(TEXT("IN CLASS    "))+Time(PC->Town.training[Id]);
+                        return ActionName;
+                    },12,!Error || bVenue || bHousing ? Ink : Paper),HAlign_Center),
+                    bVenue || bHousing ? Green : Yellow,42,[this,Id,Need,bVenue,bHousing](){
+                        if (bVenue || bHousing) Plan(bVenue ? Need : 5);
+                        else Do(5,0,Id);
+                    },!Error || bVenue || bHousing)
+                ]
+                +SHorizontalBox::Slot().AutoWidth()
+                [
+                    SNew(SBox).WidthOverride(119)
+                    [Action(TEXT("RETIRE"),Blue,42,[this,Id,Count](){
+                        PendingRetire=Id;RetireCount=Count;bDirty=true;
+                    },Count>0 && Ready>1,11)]
+                ]
+            ];
+        }
+        const int32 Bonus=DreamTown::CrewBonus(Town);
+        const FString Next=Types<5 ? TEXT("5 types for +$5") : Types<8 ? TEXT("8 types for +$10") :
+            Types<10 ? TEXT("10 types for +$15") : TEXT("Full roster!");
+        Rows->AddSlot().AutoHeight().Padding(0,5,0,5)
+        [Fit(Caption(FString::Printf(TEXT("%d/10 types    +%s per payout    /    %s"),Types,*Money(Bonus),*Next),11,Mint))];
+        if (!bRetiring)
+            Rows->AddSlot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,5,0)
+                [Action(bFull ? TEXT("BUILD TREEHOUSE") : TEXT("TRAINING VENUE"),Blue,36,[this,bFull,Need](){
+                    auto* PC=Owner.Get();
+                    if (!PC) return;
+                    if (!bFull)
+                    {
+                        const int32 Grade=DreamTown::Grade(PC->Town,Need);
+                        for (int32 I=0;I<DreamTown::Lots(PC->Town);++I)
+                            if (PC->Town.kind[I]==Need && PC->Town.level[I]==Grade) { SelectPlot(I);return; }
+                    }
+                    Plan(bFull ? 5 : Need);
+                },true,11)]
+                +SHorizontalBox::Slot().FillWidth(1)[Action(TEXT("SCOUT RIVALS"),Rose,36,[this](){SetPage(Rivals);},true,11)]
+            ];
         return Rows;
     }
     FWidget Directory(const ADreamController& PC)
@@ -870,7 +1339,7 @@ private:
         const auto& Home=PC.Town;
         const auto& Away=PC.RivalTown;
         const int32 Plot=PC.SelectedPlot;
-        if (!OnGrid(Plot) || !Away.kind[Plot])
+        if (!DreamTown::OpenLot(Away,Plot) || !Away.kind[Plot])
             return SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight().Padding(0,8)[Caption(TEXT("Select a rival building on the map."),14,Chalk,345)]
                 +SVerticalBox::Slot().AutoHeight()[GoBack()];
@@ -907,10 +1376,9 @@ private:
             [Fit(Caption(FString::Printf(TEXT("YOUR CREW     /     %d available to deploy"),CrewCount),12,Gold))]
             +SVerticalBox::Slot().AutoHeight()
             [
-                SNew(SHorizontalBox)
-                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,4,0)[CrewSummary(Home,0)]
-                +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,4,0)[CrewSummary(Home,1)]
-                +SHorizontalBox::Slot().FillWidth(1)[CrewSummary(Home,2)]
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,3)[RosterRow(Home,0,false)]
+                +SVerticalBox::Slot().AutoHeight()[RosterRow(Home,5,false)]
             ]
             +SVerticalBox::Slot().AutoHeight().Padding(0,9,0,9)
             [
@@ -929,14 +1397,7 @@ private:
             ]
             +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[GoBack()];
     }
-    FWidget CrewSummary(const DreamTown::Town& Home,int32 Id)
-    {
-        return Pad(Navy,FMargin(5,4),
-            SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Portraits[Id].Show(32,34)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)
-            [Fit(Caption(FString::Printf(TEXT("%d %s"),Home.crew[Id],*Role(Id)),10,Home.crew[Id] ? Paper:Chalk),HAlign_Center)]);
-    }
+
 };
 }
 

@@ -1,4 +1,5 @@
 #include "DreamHost.h"
+#include "TodayClock.h"
 #include "DreamSettings.h"
 #include "TownWire.h"
 #include "RaidWire.h"
@@ -29,18 +30,18 @@ bool WriteSnapshot(const DreamTown::Town& Town,TArray<uint8>& Bytes)
 
 void ADreamController::VisitTown(int32 Id)
 {
-    if (bReady && Panel==5 && Id>=0) ServerTownView(Id);
+    if (bReady && !bShowFamily && Panel==5 && Id>=0) ServerTownView(Id);
 }
 void ADreamController::BrowseTowns(int32 Page)
 {
-    if (bReady && Panel==5) ServerTownBrowse(FMath::Max(0,Page));
+    if (bReady && !bShowFamily && Panel==5) ServerTownBrowse(FMath::Max(0,Page));
 }
 void ADreamController::TownAct(int32 Op,int32 Plot,int32 Arg)
 {
-    if (!bReady || Panel!=5 || !bTownReady) return;
+    if (!bReady || bShowFamily || Panel!=5 || !bTownReady) return;
     const DreamTown::Town& Seen=Op==7 ? RivalTown : Town;
-    const int32 K=DreamTown::IsPlot(Plot) ? Seen.kind[Plot] : 0;
-    const int32 L=DreamTown::IsPlot(Plot) ? Seen.level[Plot] : 0;
+    const int32 K=DreamTown::OpenLot(Seen,Plot) ? Seen.kind[Plot] : 0;
+    const int32 L=DreamTown::OpenLot(Seen,Plot) ? Seen.level[Plot] : 0;
     ServerTownAct(Op,Plot,Arg,Op==7 ? RivalId : 0,K,L);
 }
 void ADreamController::ServerTownView_Implementation(int32 TargetId)
@@ -54,9 +55,44 @@ void ADreamController::ServerTownBrowse_Implementation(int32 Page)
     if (auto* S=GM ? GM->Seat(this) : nullptr)
     {
         const double Now=FPlatformTime::Seconds();
-        if (!S->bInTown || Now-S->LastBrowse<.15) return;
+        if (!S->bInTown || S->bFamilyOpen || Now-S->LastBrowse<.15) return;
         S->LastBrowse=Now; GM->TownDirectory(*S,Page);
     }
+}
+void ADreamController::ServerStartStory_Implementation()
+{
+    auto* GM=GetWorld()->GetAuthGameMode<ADreamWorldMode>();
+    if (auto* S=GM ? GM->Seat(this) : nullptr) GM->StartStory(*S);
+}
+void ADreamController::ServerShop_Implementation(int32 Item,int32 Spot,int32 ExpectedOwned,int32 ExpectedDisplay)
+{
+    auto* GM=GetWorld()->GetAuthGameMode<ADreamWorldMode>();
+    if (auto* S=GM ? GM->Seat(this) : nullptr)
+    {
+        const double Now=FPlatformTime::Seconds();
+        if (Now-S->LastAct<.09) return;
+        S->LastAct=Now;
+        GM->Exchange(*S,Item,Spot,ExpectedOwned,ExpectedDisplay);
+    }
+}
+void ADreamWorldMode::StartStory(FDreamSeat& S)
+{
+    if (!S.bInTown || S.bBot || S.Visiting || S.Rival || S.MidwayId || S.FamilyId || S.bFamilyOpen ||
+        S.bMidwayOpen || S.bPlanetOpen || !S.Owner.IsValid() || S.Town.questStep) return;
+    const auto* Settings=GetDefault<UDreamSettings>();
+    if (!DreamTown::BeginStory(S.Town,Settings->bEnableMidway,Settings->bEnableFamilyTrip)) return;
+    Persist(S);
+    PushTown(S,TEXT("Springfield Stories has begun. Follow the clue at the top of town."));
+}
+void ADreamWorldMode::Exchange(FDreamSeat& S,int32 Item,int32 Spot,int32 ExpectedOwned,int32 ExpectedDisplay)
+{
+    if (!S.bInTown || S.bBot || S.Visiting || S.Rival || S.MidwayId || S.FamilyId || S.bFamilyOpen ||
+        S.bMidwayOpen || S.bPlanetOpen || !S.Owner.IsValid()) return;
+    if (S.RaidId) { PushTown(S,TEXT("The shop reopens when the invasion ends.")); return; }
+    const auto Result=DreamTown::Shop(S.Town,Item,Spot,ExpectedOwned,ExpectedDisplay);
+    if (Result==DreamTown::ShopResult::Bought || Result==DreamTown::ShopResult::Placed ||
+        Result==DreamTown::ShopResult::Stored || Result==DreamTown::ShopResult::Expanded) Persist(S);
+    PushTown(S,FString(UTF8_TO_TCHAR(DreamTown::ShopFeedback(Result))));
 }
 void ADreamController::ServerTownAct_Implementation(int32 Op,int32 Plot,int32 Arg,int32 TargetId,int32 ExpectedKind,int32 ExpectedLevel)
 {
@@ -81,11 +117,30 @@ void ADreamController::ClientTownState_Implementation(const TArray<uint8>& Home,
         TownNotice=TEXT("Could not synchronise the neighbourhood. Reopen Town.");
         return;
     }
+    const bool bShopReturn=bShowShop && RivalId!=0 && !TargetId;
+    if (bShowShop && bTownReady && !TargetId && !bShopReturn)
+    {
+        if (Own.shopOwned!=Town.shopOwned || Own.expansion>Town.expansion) PlayCue(TEXT("NXT_Confirm"));
+        else if (Own.shopDisplay!=Town.shopDisplay) PlayCue(TEXT("NXT_Switch"));
+    }
+    if (bTownReady && Panel==5 && !TargetId && !RivalId && !bShowRaid &&
+        !bShowMidway && !bShowFamily && !bShowPlanet && !bShowShop)
+    {
+        for (int32 R=0;R<DreamTown::Roles;++R)
+        {
+            if (Town.training[R]>0 && !Own.training[R] && Own.crew[R]>Town.crew[R])
+            {
+                PlayCue(TEXT("NXT_Confirm"));
+                TownNotice=FString::Printf(TEXT("%s joined the crew!"),UTF8_TO_TCHAR(DreamTown::CrewName(R)));
+                break;
+            }
+        }
+    }
     if (TargetId!=RivalId) SelectedPlot=-1;
     Town=Own; RivalTown=Away; RivalId=TargetId; RivalName=TargetName;
     Self.rp=Rating; Self.wins=VictoryCount; Self.losses=DefeatCount;
     bTownReady=true; TownStake=Stake; bTownRaids=Stake>0;
-    if (!Feedback.IsEmpty()) TownNotice=Feedback;
+    if (!Feedback.IsEmpty() && !bShopReturn) TownNotice=Feedback;
     ++TownRevision;
 }
 void ADreamController::ClientTownDirectory_Implementation(const TArray<FTownTarget>& Rows,int32 Page,int32 Pages)
@@ -99,7 +154,7 @@ void ADreamWorldMode::ViewTown(FDreamSeat& S,int32 TargetId)
     ADreamController* PC=S.Owner.Get();
     if (!PC || S.bBot) return;
     // Only an accepted ServerSelect command can resume or start an adventure.
-    if (TargetId<0) return;
+    if (TargetId<0 || S.MidwayId || S.bNightOpen || S.FamilyId || S.bFamilyOpen) return;
     if (S.Rival)
     {
         PC->ClientMatch(Seats.FindChecked(S.Rival).Name,false,TEXT("Finish the race to open your town."));
@@ -151,6 +206,12 @@ void ADreamWorldMode::PushTown(FDreamSeat& S,const FString& Feedback)
             // Scouts need the layout and deployed crew for defence forecasts.
             // Keep private wallet balances, training and career figures at home.
             Public.cash=Public.donuts=Public.bank=Public.box=Public.clock=Public.cooldown=0;
+            DreamTown::ClearMidway(Public);
+            DreamTown::ClearToday(Public);
+            DreamTown::ClearFamily(Public);
+            DreamTown::ClearQuests(Public);
+            DreamTown::ClearReels(Public);
+            DreamTown::ClearNight(Public);
             Public.raids=Public.holds=Public.victories=Public.losses=Public.defeats=0;
             for (int& Time:Public.training) Time=0;
             const double* Until=RecentRaids.Find(ContestKey(S,*B));
@@ -203,29 +264,30 @@ void ADreamWorldMode::TownDirectory(FDreamSeat& S,int32 Page)
 
 void ADreamWorldMode::TownCommand(FDreamSeat& S,int32 Op,int32 Plot,int32 Arg,int32 TargetId,int32 ExpectedKind,int32 ExpectedLevel)
 {
-    if (!S.bInTown || S.bBot || S.Rival || !S.Owner.IsValid()) return;
+    if (!S.bInTown || S.bBot || S.Rival || S.MidwayId || S.bNightOpen || S.FamilyId || S.bFamilyOpen || !S.Owner.IsValid()) return;
     if (S.RaidId)
     { PushTown(S,TEXT("Town changes are locked until the invasion ends.")); return; }
     if (Op==7)
     {
         auto* B=Seats.Find(TargetId);
-        if (!B || B==&S || S.Visiting!=TargetId || Arg!=0 || !DreamTown::IsPlot(Plot) || !B->Town.kind[Plot])
+        if (!B || B==&S || S.Visiting!=TargetId || Arg!=0 || !DreamTown::OpenLot(B->Town,Plot) || !B->Town.kind[Plot])
         { PushTown(S,TEXT("Scout another town and choose a building first.")); return; }
         if (B->Town.kind[Plot]!=ExpectedKind || B->Town.level[Plot]!=ExpectedLevel)
         { PushTown(S,TEXT("The target changed. Check its defences again.")); return; }
         StartRaid(S,*B);
         return;
     }
-    if (TargetId || (S.Visiting && Op!=6) || Op<1 || Op>6)
+    if (TargetId || (S.Visiting && Op!=6) || Op<1 || (Op>6 && Op!=DreamTown::RetireOp))
     { PushTown(S,TEXT("Return to your own town to make changes.")); return; }
-    if (Op<=4 && (!DreamTown::IsPlot(Plot) || ExpectedKind!=S.Town.kind[Plot] || ExpectedLevel!=S.Town.level[Plot]))
+    if (Op<=4 && (!DreamTown::OpenLot(S.Town,Plot) || ExpectedKind!=S.Town.kind[Plot] || ExpectedLevel!=S.Town.level[Plot]))
     { PushTown(S,TEXT("Check the selected lot and try again.")); return; }
+    DreamTown::TodayOpen(S.Town,SpringfieldClock::Day(),GetDefault<UDreamSettings>()->bEnableMidway);
     const int32 Error=DreamTown::Act(S.Town,Op,Plot,Arg);
     if (Error) { PushTown(S,FString(UTF8_TO_TCHAR(DreamTown::Message(Error)))); return; }
     static const TCHAR* Messages[]={TEXT(""),TEXT("New building open!"),TEXT("Upgrade complete."),
         TEXT("Building moved."),TEXT("Building sold."),TEXT("Training started."),TEXT("Earnings collected.")};
     Persist(S);
-    PushTown(S,Messages[Op]);
+    PushTown(S,Op==DreamTown::RetireOp ? TEXT("Retired one resident. A crew space is free.") : Messages[Op]);
 }
 
 static bool WriteRaid(const DreamRaid::State& State,TArray<uint8>& Bytes)
@@ -239,7 +301,7 @@ static bool WriteRaid(const DreamRaid::State& State,TArray<uint8>& Bytes)
 bool ADreamWorldMode::StartRaid(FDreamSeat& A,FDreamSeat& B)
 {
     const int32 Stake=RaidStake();
-    if (!Stake || &A==&B || A.Rival || B.Rival || A.RaidId || B.RaidId ||
+    if (!Stake || &A==&B || A.MidwayId || A.FamilyId || A.bFamilyOpen || A.Rival || B.Rival || A.RaidId || B.RaidId ||
         (!A.bBot && (!A.Owner.IsValid() || !A.bInTown)) || (!B.bBot && !B.Owner.IsValid()))
     { PushTown(A,TEXT("Invasions are disabled or one town is already competing.")); return false; }
     const auto* Config=GetDefault<UDreamSettings>();
@@ -297,7 +359,12 @@ void ADreamWorldMode::FinishRaid(int32 Id)
     {
         const auto* Config=GetDefault<UDreamSettings>();
         RecentRaids.Add(ContestKey(A,B),FPlatformTime::Seconds()+FMath::Clamp(Config->RepeatRaidSeconds,75,3600));
-        if (Won) Dream::Rank(A.Run,B.Run,Battle->Stake);
+        if (Won)
+        {
+            DreamTown::TodayOpen(A.Town,SpringfieldClock::Day(),Config->bEnableMidway);
+            DreamTown::TodayVictory(A.Town);
+            Dream::Rank(A.Run,B.Run,Battle->Stake);
+        }
         else Dream::Rank(B.Run,A.Run,Battle->Stake);
         Persist(A); Persist(B);
     }
@@ -338,7 +405,7 @@ void ADreamWorldMode::BotRaid(double Now)
     {
         FDreamSeat* Bot=Seats.Find(BotRaidCursor);
         BotRaidCursor=BotRaidCursor%Bots+1;
-        if (!Bot || Bot->Rival || Bot->RaidId || Bot->Town.cooldown || DreamTown::Total(Bot->Town)<2) continue;
+        if (!Bot || Bot->Rival || Bot->RaidId || Bot->MidwayId || Bot->FamilyId || Bot->Town.cooldown || DreamTown::Total(Bot->Town)<2) continue;
         Sender=Bot; break;
     }
     if (!Sender) return;
@@ -375,14 +442,24 @@ void ADreamWorldMode::TickTowns(double Now)
     TownTime=(TownTime+Seconds)%1000000000;
     const auto* Config=GetDefault<UDreamSettings>();
     const int32 Interval=FMath::Clamp(Config->BotManagementSeconds,2,300);
+    const int32 Today=SpringfieldClock::Day();
     for (auto It=RecentRaids.CreateIterator();It;++It)
         if (It.Value()<=Now) It.RemoveCurrent();
     for (auto& Item:Seats)
     {
         auto& S=Item.Value;
+        DreamTown::TodayOpen(S.Town,Today,Config->bEnableMidway);
+        if (S.bBot && !S.Town.questStep)
+            DreamTown::BeginStory(S.Town,Config->bEnableMidway && Config->MidwayBotBatch>0,
+                Config->bEnableFamilyTrip && Config->FamilyBotCount>0);
+        DreamTown::StoryModes(S.Town,Config->bEnableMidway && (!S.bBot || Config->MidwayBotBatch>0),
+            Config->bEnableFamilyTrip && (!S.bBot || Config->FamilyBotCount>0));
         DreamTown::Tick(S.Town,Seconds);
-        if (S.bBot && !S.Rival && !S.RaidId && (S.Run.id+TownTime)%Interval==0)
+        if (S.bBot && !S.Rival && !S.RaidId && !S.FamilyId && (S.Run.id+TownTime)%Interval==0)
+        {
             DreamTown::Bot(S.Town,FMath::Rand());
+            DreamTown::ShopBot(S.Town,S.Run.id^TownTime);
+        }
     }
     TickPlanet(Seconds);
     if (Now>=NextTownRaid)
@@ -391,11 +468,16 @@ void ADreamWorldMode::TickTowns(double Now)
         BotRaid(Now);
     }
     BotCapture(Now);
+    // A small roster may have just one shared arcade slot. Alternate
+    // first choice every booth-length so coincident batches stay fair.
+    constexpr int32 BoothSeconds=DreamMidway::Duration/DreamMidway::Hz;
+    if ((TownTime/BoothSeconds)%2==0) { BotNight(Now); BotMidway(Now); }
+    else { BotMidway(Now); BotNight(Now); }
     for (auto& Item:Seats)
     {
         auto& S=Item.Value;
-        if (!S.bInTown || S.bBot) continue;
+        if (!S.bInTown || S.bBot || S.FamilyId) continue;
         PushTown(S);
-        if (TownTime%10==0 && !S.Visiting && !S.bPlanetOpen) TownDirectory(S,S.DirectoryPage);
+        if (TownTime%10==0 && !S.Visiting && !S.bMidwayOpen && !S.bFamilyOpen && !S.bPlanetOpen) TownDirectory(S,S.DirectoryPage);
     }
 }
